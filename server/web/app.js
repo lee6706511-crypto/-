@@ -54,7 +54,8 @@
   var activeWho = 'me';
   var settingsOpen = false;
   var pendingTheme = 'auto';
-  var sync = { status: 'local', busy: false, pending: false, lastSync: 0, peerJoined: false };
+  // pendingColor: 내가 방금 고른(또는 돌린) 오늘 색. 서버 값을 받아 덮어쓰기 전에 먼저 서버로 보낸다.
+  var sync = { status: 'local', busy: false, pending: false, pendingColor: null, lastSync: 0, peerJoined: false };
   var syncTimer = null;
   var createBusy = false, joinBusy = false;
   var notifGranted = true;
@@ -376,13 +377,27 @@
     sync.busy = true; sync.pending = false;
     if (sync.status !== 'synced') { sync.status = 'syncing'; renderPair(); }
 
-    return api('GET', '/api/pair/' + encodeURIComponent(S.pairCode))
+    var code = S.pairCode;
+    return api('GET', '/api/pair/' + encodeURIComponent(code))
       .then(function (pair) {
+        if (sync.pendingColor != null) {
+          // 내가 고른 오늘 색을 서버에 먼저 반영해야, 서버의 예전 색으로 덮어쓰이지 않는다
+          var ci = sync.pendingColor;
+          return api('POST', '/api/color', { code: code, side: S.pairSide, colorIdx: ci, date: S.date })
+            .then(function () {
+              if (sync.pendingColor === ci) sync.pendingColor = null;
+              return api('GET', '/api/pair/' + encodeURIComponent(code));
+            })
+            .then(function (p) {
+              mergeFromServer(p);
+              return pushDiff(p);
+            });
+        }
         mergeFromServer(pair);
         return pushDiff(pair);
       })
       .then(function () {
-        return api('GET', '/api/pair/' + encodeURIComponent(S.pairCode));
+        return api('GET', '/api/pair/' + encodeURIComponent(code));
       })
       .then(function (pair2) {
         mergeFromServer(pair2);
@@ -474,6 +489,7 @@
     S = Backend.clearPair();
     sync.status = 'local';
     sync.peerJoined = false;
+    sync.pendingColor = null;
     sync.lastSync = 0;
     render();
     toast('연결을 해제했어요. 이 폰은 혼자 체험 모드로 동작해요');
@@ -758,7 +774,10 @@
       toast(S.nameOther + ' 님의 안부는 상대방 폰에서 눌러요. 이 폰은 내 안부를 눌러 주세요!');
       return;
     }
+    var alreadyToday = !!(S.history && S.history.me && S.history.me[S.date]);
     S = Backend.checkIn(who);
+    // 짝과 연결된 상태에서 같은 날 다시 누르면(색 돌리기) 그 색을 서버로 먼저 보낸다
+    if (isPaired() && who === 'me' && alreadyToday) sync.pendingColor = S.todayColorIdx;
     playWave('me');
     playWave('other');
     vibrate(14);
@@ -772,6 +791,8 @@
   function setSharedColor(idx) {
     if (idx < 0 || idx >= PALETTE.length) return;
     S = Backend.setColor(idx);
+    // 짝과 연결된 상태에서는 고른 색이 다음 동기화에 서버 예전 색으로 덮이지 않게 먼저 올린다
+    if (isPaired()) sync.pendingColor = idx;
     playWave('me');
     playWave('other');
     vibrate(10);
