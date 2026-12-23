@@ -22,6 +22,8 @@ from flask import Flask, g, jsonify, request, send_from_directory
 KST = timezone(timedelta(hours=9))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DOCS_DIR = os.path.join(os.path.dirname(BASE_DIR), "docs")
+WEB_DIR = os.path.join(BASE_DIR, "web")
+ICONS_DIR = os.path.join(WEB_DIR, "icons")
 DB_PATH = os.environ.get(
     "TODAYHI_DB", os.path.join(BASE_DIR, "data", "todayhi.db")
 )
@@ -482,15 +484,29 @@ def color():
 
 
 # ----------------------------------------------------------------------------
-# 약관·개인정보 문서 서빙 (선택)
+# 웹(PWA) 화면 · 정적 파일 · 약관·개인정보 문서 서빙
 # ----------------------------------------------------------------------------
+def _web_file(filename, mimetype, cache="no-cache"):
+    resp = send_from_directory(WEB_DIR, filename, mimetype=mimetype)
+    resp.headers["Cache-Control"] = cache
+    return resp
+
+
 @app.get("/")
 def index():
+    """아이폰 사파리 '홈 화면에 추가'용 PWA 화면 (server/web/index.html)"""
+    return _web_file("index.html", "text/html")
+
+
+@app.get("/api/info")
+def api_info():
     return jsonify(
         {
             "ok": True,
             "service": "오늘도 안녕 (Today Hi) API",
             "endpoints": [
+                "GET /",
+                "GET /manifest.webmanifest",
                 "GET /api/health",
                 "POST /api/pair/create",
                 "POST /api/pair/join",
@@ -501,6 +517,31 @@ def index():
             ],
         }
     )
+
+
+@app.get("/manifest.webmanifest")
+def web_manifest():
+    return _web_file("manifest.webmanifest", "application/manifest+json")
+
+
+@app.get("/app.js")
+def web_app_js():
+    return _web_file("app.js", "text/javascript")
+
+
+@app.get("/styles.css")
+def web_styles_css():
+    return _web_file("styles.css", "text/css")
+
+
+@app.get("/icons/<path:filename>")
+def web_icons(filename):
+    return send_from_directory(ICONS_DIR, filename, max_age=86400)
+
+
+@app.get("/favicon.ico")
+def favicon():
+    return send_from_directory(ICONS_DIR, "icon-192.png", mimetype="image/png", max_age=86400)
 
 
 @app.get("/privacy-policy.html")

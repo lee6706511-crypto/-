@@ -37,6 +37,12 @@ def call(method, path, body=None, headers=None):
         return e.code, dict(e.headers), (json.loads(raw) if raw else {})
 
 
+def raw_get(path):
+    req = urllib.request.Request(BASE + path, method="GET")
+    with urllib.request.urlopen(req, timeout=10) as r:
+        return r.status, dict(r.headers), r.read()
+
+
 def main():
     tmp = tempfile.mkdtemp(prefix="todayhi-test-")
     app_module.DB_PATH = os.path.join(tmp, "test.db")
@@ -120,6 +126,41 @@ def main():
         st, hd, j = call("OPTIONS", "/api/checkin", headers={"Origin": "null", "Access-Control-Request-Method": "POST"})
         assert st == 204 and hd.get("Access-Control-Allow-Origin") == "*", (st, hd)
         print("OPTIONS /api/checkin ->", st, {"allow-origin": hd.get("Access-Control-Allow-Origin")})
+        ok += 1
+
+        # 11) 아이폰 PWA 웹 화면 · 매니페스트 · 아이콘 · 정적 파일
+        st, hd, body = raw_get("/")
+        html = body.decode("utf-8")
+        assert st == 200 and "text/html" in hd.get("Content-Type", ""), (st, hd)
+        assert "apple-mobile-web-app-capable" in html and "manifest.webmanifest" in html and "오늘도 안녕" in html
+        print("GET  / ->", st, hd.get("Content-Type"), len(body), "bytes")
+        ok += 1
+
+        st, hd, body = raw_get("/manifest.webmanifest")
+        mf = json.loads(body.decode("utf-8"))
+        assert st == 200 and "manifest+json" in hd.get("Content-Type", ""), (st, hd)
+        assert mf["name"] == "오늘도 안녕" and mf["display"] == "standalone" and mf["start_url"] == "/"
+        assert mf["theme_color"] == "#141820" and mf["background_color"] == "#141820"
+        print("GET  /manifest.webmanifest ->", st, hd.get("Content-Type"), mf["name"], mf["display"])
+        ok += 1
+
+        for path, ctype in (
+            ("/icons/icon-180.png", "image/png"),
+            ("/icons/icon-192.png", "image/png"),
+            ("/icons/icon-512.png", "image/png"),
+            ("/app.js", "javascript"),
+            ("/styles.css", "text/css"),
+            ("/privacy-policy.html", "text/html"),
+            ("/terms.html", "text/html"),
+        ):
+            st, hd, body = raw_get(path)
+            assert st == 200 and ctype in hd.get("Content-Type", "") and len(body) > 100, (path, st, hd)
+            print("GET ", path, "->", st, hd.get("Content-Type"), len(body), "bytes")
+            ok += 1
+
+        st, hd, j = call("GET", "/api/info")
+        assert st == 200 and j["ok"] and "GET /" in j["endpoints"], (st, j)
+        print("GET  /api/info ->", st, {"service": j["service"]})
         ok += 1
 
         print(f"\nALL PASSED ({ok} checks) on port {PORT}")
