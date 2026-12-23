@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">오늘도 안녕</string>
+    <string name="widget_label">오늘도 안녕 위젯</string>
+    <string name="widget_title">오늘도 안녕</string>
+    <string name="widget_open">앱 열기 ›</string>
+    <string name="widget_lamp_desc">오늘의 안부 무드등</string>
+    <string name="widget_desc">나와 상대방의 오늘 안부 색을 한눈에 보고, 톡 눌러 바로 안부 체크인</string>
+</resources>

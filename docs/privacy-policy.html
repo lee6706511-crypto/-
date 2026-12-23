@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보 처리방침 · 오늘도 안녕</title>
+<style>
+  :root { --bg:#0F1626; --card:#18213A; --line:rgba(255,255,255,.12); --text:#F5F7FB; --muted:#B9C2D3; --accent:#F0A93B; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family:"Pretendard","Noto Sans KR","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif; line-height:1.7; font-size:17px; }
+  .wrap { max-width:760px; margin:0 auto; padding:28px 18px 64px; }
+  .badge { display:inline-flex; align-items:center; gap:8px; background:linear-gradient(135deg,#2F9E66,#2B82C9 55%,#7D5EC9); color:#fff; font-weight:800; font-size:14px; padding:6px 14px; border-radius:999px; }
+  h1 { font-size:29px; margin:16px 0 6px; letter-spacing:-.02em; }
+  .meta { color:var(--muted); font-size:14px; margin-bottom:22px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:22px; padding:20px 22px; margin-bottom:16px; }
+  h2 { font-size:20px; margin:0 0 10px; }
+  p, li { color:#DDE3EE; font-size:16px; }
+  ul { padding-left:22px; margin:8px 0; }
+  strong { color:#fff; }
+  a { color:var(--accent); }
+  .note { font-size:14px; color:var(--muted); }
+  footer { color:var(--muted); font-size:14px; text-align:center; margin-top:28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="badge">오늘도 안녕 (Today Hi)</span>
+  <h1>개인정보 처리방침</h1>
+  <div class="meta">시행일: 2026년 12월 23일 · 문의: <a href="mailto:lee6706@naver.com">lee6706@naver.com</a></div>
+
+  <div class="card">
+    <h2>1. 한눈에 보는 핵심</h2>
+    <p>「오늘도 안녕」(이하 “앱”)은 두 사람이 하루 한 번 톡 눌러 서로의 안부를 확인하는 앱입니다. 앱은 <strong>안부를 확인하는 데 꼭 필요한 최소한의 정보만</strong> 다루며, 광고·추적·판매 목적으로 개인정보를 사용하지 않습니다.</p>
+    <ul>
+      <li>이름(닉네임), 한마디, 안부 체크인 기록은 <strong>내 휴대폰 안</strong>에 저장됩니다.</li>
+      <li>상대방 전화번호는 <strong>선택 입력</strong>이며, 기기에만 저장되고 “안부 전화” 버튼(통화 화면 열기)에만 쓰입니다. 앱이 직접 전화를 걸거나 통화 내용을 보지 않습니다.</li>
+      <li>짝 연결(초대 코드)을 쓰면 위 정보가 <strong>이용자가 지정한 서버</strong>(또는 운영자가 안내한 서버)에 저장되어 두 사람의 화면·위젯이 함께 맞춰집니다.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>2. 수집하는 정보</h2>
+    <ul>
+      <li><strong>이용자가 직접 입력한 정보</strong>: 내 이름(닉네임), 상대방 이름, 상대방 전화번호(선택), 짧은 안부 한마디</li>
+      <li><strong>앱 사용 기록</strong>: 오늘의 안부 색(7가지 중 하나), 안부 체크인 시각, 최근 7일 안부 기록, 연속 일수, 마지막 확인 시각</li>
+      <li><strong>짝 연결 정보</strong>: 6자리 초대 코드, 짝의 표시 이름, 짝의 안부 체크인 시각·색·한마디</li>
+      <li><strong>설정 정보</strong>: 화면 테마, 앱 아이콘 색 변경 여부, 알림 여부, 서버 주소</li>
+    </ul>
+    <p class="note">위치, 연락처 목록, 사진, 통화 기록, 기기 식별자, 광고 식별자 등은 수집하지 않습니다. 회원가입이나 비밀번호가 없습니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>3. 이용 목적</h2>
+    <ul>
+      <li>오늘의 안부 색과 무드등 화면·홈 화면 위젯 표시</li>
+      <li>짝 연결된 두 사람 간의 안부 상태·한마디 동기화</li>
+      <li>오늘의 안부 색에 맞춘 앱 아이콘 색 변경(사용자가 켠 경우)</li>
+      <li>상대방이 24시간 넘게 확인하지 않은 경우의 알림</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>4. 저장 위치와 기간</h2>
+    <ul>
+      <li><strong>기기 내 저장소</strong>: 앱 내부 저장소(SharedPreferences)에 저장되며, 앱을 삭제하거나 앱 설정에서 연결을 해제하면 함께 삭제됩니다.</li>
+      <li><strong>서버 저장</strong>: 이용자가 짝 연결을 사용하는 경우에만, 이용자가 설정에 입력한 서버(운영자가 배포한 서버 포함)의 SQLite 데이터베이스에 초대 코드·표시 이름·체크인 기록·한마디·오늘의 색이 저장됩니다.</li>
+      <li><strong>보유 기간</strong>: 서비스 이용 기간 동안 보관하며, 삭제 요청을 받으면 지체 없이(영업일 기준 7일 이내) 삭제합니다. 초대 코드별 데이터 삭제를 원하시면 아래 문의처로 코드와 함께 요청해 주세요.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>5. 제3자 제공 및 처리 위탁</h2>
+    <p>앱은 개인정보를 판매하거나 광고 회사·데이터 브로커 등 제3자에게 제공하지 않습니다. 서버를 외부 호스팅 서비스(예: Render)에 배포한 경우, 해당 사업자는 서버 운영에 필요한 인프라 제공 범위에서만 데이터를 보관합니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>6. 앱 권한과 사용 이유</h2>
+    <ul>
+      <li><strong>인터넷</strong>: 짝 연결·동기화에만 사용</li>
+      <li><strong>알림</strong>: 24시간 미확인 알림 표시</li>
+      <li><strong>부팅 완료 시 실행</strong>: 휴대폰을 다시 켠 뒤 알림 예약과 위젯을 다시 준비</li>
+      <li><strong>진동</strong>: 안부를 눌렀을 때의 가벼운 손맛 피드백</li>
+    </ul>
+    <p class="note">전화를 직접 거는 권한(통화 권한)은 요청하지 않습니다. “안부 전화” 버튼은 기기의 다이얼 화면을 열어 줄 뿐입니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>7. 이용자의 권리</h2>
+    <p>이용자는 언제든지 자신의 정보를 조회·정정·삭제하거나 동의를 철회할 수 있습니다. 앱 안에서 이름·전화번호·서버 설정을 바꾸거나 연결을 해제할 수 있고, 서버에 저장된 정보의 삭제는 아래 문의처로 요청할 수 있습니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>8. 아동의 개인정보</h2>
+    <p>앱은 만 14세 미만 아동을 대상으로 하지 않으며, 아동의 개인정보를 의도적으로 수집하지 않습니다. 보호자가 아동의 정보가 저장되었다고 판단되면 문의처로 알려 주세요. 즉시 삭제하겠습니다.</p>
+  </div>
+
+  <div class="card">
+    <h2>9. 안전성 확보 조치</h2>
+    <ul>
+      <li>데이터는 이용자의 기기와 이용자가 지정한 서버에만 저장합니다.</li>
+      <li>서버 연결 시 HTTPS(암호화 통신) 주소 사용을 권장합니다.</li>
+      <li>앱은 광고·분석 SDK를 포함하지 않습니다.</li>
+    </ul>
+  </div>
+
+  <div class="card">
+    <h2>10. 방침 변경 및 문의</h2>
+    <p>이 방침이 바뀌면 앱 화면 또는 이 페이지에 시행일과 함께 공지합니다. 개인정보에 관한 문의·요청은 <a href="mailto:lee6706@naver.com">lee6706@naver.com</a> 으로 보내 주세요.</p>
+  </div>
+
+  <footer>오늘도 안녕 (Today Hi) · 개인정보 처리방침 · 시행일 2026.12.23</footer>
+</div>
+</body>
+</html>

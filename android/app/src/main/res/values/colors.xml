@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="navy_deep">#0F1626</color>
+    <color name="ic_bg_default">#3A4760</color>
+    <color name="ic_bg_forest">#2F9E66</color>
+    <color name="ic_bg_amber">#D98A16</color>
+    <color name="ic_bg_sky">#2B82C9</color>
+    <color name="ic_bg_sunset">#DC634D</color>
+    <color name="ic_bg_violet">#7D5EC9</color>
+    <color name="ic_bg_teal">#1A9691</color>
+    <color name="ic_bg_rose">#D15080</color>
+</resources>
