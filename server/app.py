@@ -1,6 +1,6 @@
 """
 오늘도 안녕 (Today Hi) — 짝 연결 · 안부 동기화 API 서버
-Flask + SQLite + CORS
+Flask + PostgreSQL(Render 등) / SQLite(로컬) + CORS
 
 실행:
     pip install -r requirements.txt
@@ -9,11 +9,14 @@ Flask + SQLite + CORS
 환경변수:
     PORT         서버 포트 (기본 5000)
     TODAYHI_DB   SQLite 파일 경로 (기본 server/data/todayhi.db)
+    DATABASE_URL PostgreSQL 접속 주소 (postgres:// 또는 postgresql://).
+                 설정되어 있으면 PostgreSQL 을 쓰고, 없으면 SQLite 를 쓴다.
 """
 import os
 import re
 import random
 import sqlite3
+import threading
 import time
 from datetime import date, datetime, timedelta, timezone
 
@@ -27,6 +30,21 @@ ICONS_DIR = os.path.join(WEB_DIR, "icons")
 DB_PATH = os.environ.get(
     "TODAYHI_DB", os.path.join(BASE_DIR, "data", "todayhi.db")
 )
+
+# Render PostgreSQL 은 postgres:// 로 시작하는 URL 을 주기도 하는데 psycopg 는 postgresql:// 를 쓴다
+DATABASE_URL = (os.environ.get("DATABASE_URL") or "").strip()
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://"):]
+USE_POSTGRES = DATABASE_URL.startswith("postgresql://")
+DB_KIND = "postgres" if USE_POSTGRES else "sqlite"
+
+if USE_POSTGRES:
+    import psycopg
+    from psycopg.rows import dict_row
+
+    INTEGRITY_ERRORS = (psycopg.errors.IntegrityError,)
+else:
+    INTEGRITY_ERRORS = (sqlite3.IntegrityError,)
 
 # 0/O, 1/I 처럼 헷갈리는 글자는 뺀 6자리 초대 코드용 글자
 CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
@@ -43,15 +61,93 @@ try:
 except Exception:
     pass
 
-_initialized_path = None
+SCHEMA_STATEMENTS = (
+    """
+    CREATE TABLE IF NOT EXISTS pairs (
+        code       TEXT PRIMARY KEY,
+        created_at BIGINT NOT NULL,
+        a_name     TEXT NOT NULL,
+        b_name     TEXT,
+        color_idx  INTEGER,
+        color_date TEXT
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS checkins (
+        code      TEXT NOT NULL,
+        side      TEXT NOT NULL CHECK(side IN ('a', 'b')),
+        date      TEXT NOT NULL,
+        color_idx INTEGER NOT NULL,
+        hm        TEXT NOT NULL,
+        ts        BIGINT NOT NULL,
+        PRIMARY KEY (code, side, date),
+        FOREIGN KEY (code) REFERENCES pairs(code) ON DELETE CASCADE
+    )
+    """,
+    """
+    CREATE TABLE IF NOT EXISTS notes (
+        code TEXT NOT NULL,
+        side TEXT NOT NULL CHECK(side IN ('a', 'b')),
+        date TEXT NOT NULL,
+        text TEXT NOT NULL,
+        ts   BIGINT NOT NULL,
+        PRIMARY KEY (code, side, date),
+        FOREIGN KEY (code) REFERENCES pairs(code) ON DELETE CASCADE
+    )
+    """,
+    "CREATE INDEX IF NOT EXISTS idx_checkins_code_date ON checkins(code, date)",
+)
+
+
+class PgConnection:
+    """sqlite3.Connection 처럼 execute()/commit()/close() 를 쓰기 위한 psycopg 래퍼.
+
+    SQL 의 '?' 자리표시자를 PostgreSQL 용 '%s' 로 바꿔 실행한다.
+    행은 dict_row 로 받아 sqlite3.Row 와 같게 r["컬럼"] 로 읽는다.
+    """
+
+    def __init__(self, conn):
+        self._conn = conn
+
+    def execute(self, sql, params=()):
+        cur = self._conn.cursor()
+        cur.execute(sql.replace("?", "%s"), params)
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def rollback(self):
+        self._conn.rollback()
+
+    def close(self):
+        self._conn.close()
+
+
+_initialized_key = None
+_init_lock = threading.Lock()
+
+
+def _db_key():
+    """초기화 여부를 가릴 키. PostgreSQL 은 비밀번호가 전역에 남지 않게 호스트·DB 이름만 쓴다."""
+    if USE_POSTGRES:
+        return "postgres:" + DATABASE_URL.rsplit("@", 1)[-1]
+    return "sqlite:" + DB_PATH
 
 
 def ensure_db():
     """gunicorn 등으로 import 되어 바로 요청이 와도 테이블이 준비되어 있게 지연 초기화."""
-    global _initialized_path
-    if _initialized_path != DB_PATH:
-        init_db()
-        _initialized_path = DB_PATH
+    global _initialized_key
+    key = _db_key()
+    if _initialized_key != key:
+        with _init_lock:
+            if _initialized_key != key:
+                init_db()
+                _initialized_key = key
+
+
+def _connect_postgres():
+    return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10)
 
 
 # ----------------------------------------------------------------------------
@@ -60,10 +156,13 @@ def ensure_db():
 def get_db():
     if "db" not in g:
         ensure_db()
-        os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-        g.db = sqlite3.connect(DB_PATH, timeout=10)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
+        if USE_POSTGRES:
+            g.db = PgConnection(_connect_postgres())
+        else:
+            os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
+            g.db = sqlite3.connect(DB_PATH, timeout=10)
+            g.db.row_factory = sqlite3.Row
+            g.db.execute("PRAGMA foreign_keys = ON")
     return g.db
 
 
@@ -75,42 +174,24 @@ def close_db(exc):
 
 
 def init_db():
+    if USE_POSTGRES:
+        con = _connect_postgres()
+        try:
+            with con.cursor() as cur:
+                for stmt in SCHEMA_STATEMENTS:
+                    cur.execute(stmt)
+            con.commit()
+        finally:
+            con.close()
+        return
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
     con = sqlite3.connect(DB_PATH)
-    con.executescript(
-        """
-        CREATE TABLE IF NOT EXISTS pairs (
-            code       TEXT PRIMARY KEY,
-            created_at INTEGER NOT NULL,
-            a_name     TEXT NOT NULL,
-            b_name     TEXT,
-            color_idx  INTEGER,
-            color_date TEXT
-        );
-        CREATE TABLE IF NOT EXISTS checkins (
-            code      TEXT NOT NULL,
-            side      TEXT NOT NULL CHECK(side IN ('a', 'b')),
-            date      TEXT NOT NULL,
-            color_idx INTEGER NOT NULL,
-            hm        TEXT NOT NULL,
-            ts        INTEGER NOT NULL,
-            PRIMARY KEY (code, side, date),
-            FOREIGN KEY (code) REFERENCES pairs(code) ON DELETE CASCADE
-        );
-        CREATE TABLE IF NOT EXISTS notes (
-            code TEXT NOT NULL,
-            side TEXT NOT NULL CHECK(side IN ('a', 'b')),
-            date TEXT NOT NULL,
-            text TEXT NOT NULL,
-            ts   INTEGER NOT NULL,
-            PRIMARY KEY (code, side, date),
-            FOREIGN KEY (code) REFERENCES pairs(code) ON DELETE CASCADE
-        );
-        CREATE INDEX IF NOT EXISTS idx_checkins_code_date ON checkins(code, date);
-        """
-    )
-    con.commit()
-    con.close()
+    try:
+        for stmt in SCHEMA_STATEMENTS:
+            con.execute(stmt)
+        con.commit()
+    finally:
+        con.close()
 
 
 # ----------------------------------------------------------------------------
@@ -263,7 +344,7 @@ def health():
             "version": "1.0.0",
             "time": datetime.now(KST).isoformat(timespec="seconds"),
             "pairs": pairs,
-            "db": "sqlite",
+            "db": DB_KIND,
         }
     )
 
@@ -287,7 +368,8 @@ def pair_create():
             db.commit()
             code = cand
             break
-        except sqlite3.IntegrityError:
+        except INTEGRITY_ERRORS:
+            db.rollback()
             continue
     if code is None:
         return error("초대 코드를 만들지 못했어요. 잠시 후 다시 시도해 주세요", 503)
