@@ -4,13 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 실버 링 하트 모노크롬(테마 아이콘) -->
+    <!-- 실버 링 하트 모노크롬(테마 아이콘). 108dp 레이어의 가운데 72dp 안에 들어오게 함 -->
     <path
         android:fillColor="#00000000"
         android:strokeColor="#FFFFFF"
-        android:strokeWidth="4.2"
-        android:pathData="M54,20a34,34 0,1 1,0 68a34,34 0,1 1,0 -68z" />
+        android:strokeWidth="3.6"
+        android:pathData="M54,24a30,30 0,1 1,0 60a30,30 0,1 1,0 -60z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,72.5 C41.5,63.2 34.5,55.2 34.5,46.2 C34.5,39.5 39.6,34.7 45.7,34.7 C49.6,34.7 52.6,36.6 54,39.4 C55.4,36.6 58.4,34.7 62.3,34.7 C68.4,34.7 73.5,39.5 73.5,46.2 C73.5,55.2 66.5,63.2 54,72.5 Z" />
+        android:pathData="M54,70 C42.5,61.5 36.5,54.3 36.5,46.2 C36.5,40.2 41.2,35.8 46.8,35.8 C50.4,35.8 52.9,37.4 54,40 C55.1,37.4 57.6,35.8 61.2,35.8 C66.8,35.8 71.5,40.2 71.5,46.2 C71.5,54.3 65.5,61.5 54,70 Z" />
 </vector>
