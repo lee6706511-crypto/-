@@ -1,5 +1,5 @@
 /*
-  오늘도 안녕 (Today Hi) v1.1.0 — 아이폰 PWA(웹) 화면 로직
+  오늘도 안녕 (Today Hi) v1.1.1 — 아이폰 PWA(웹) 화면 로직
   · 이 파일은 server/web 전용 웹 버전입니다. (안드로이드 원본은 android/.../www/app.js)
   · 기본 서버 주소 = window.location.origin (이 페이지를 서빙하는 서버에 바로 연결)
   · TodayHiNative 브리지가 없으면 localStorage 저장 · 클립보드/공유/tel/진동은 웹 API 로 대체
@@ -48,6 +48,7 @@
   var syncTimer = null;
   var createBusy = false, joinBusy = false;
   var notifGranted = true;
+  var lastIconMeta = '';   // 네이티브에 마지막으로 알린 마감 시각·7색 모드
 
   /* ============ 로컬 UI 설정 (사진·7색 모드·마감 시각·시연 미리보기) ============ */
   var LP_KEYS = {
@@ -155,6 +156,17 @@
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+  }
+
+  /* ============ v1.1.1 네이티브 런처 아이콘 메타 동기화 ============ */
+  // 안드로이드 앱은 이 마감 시각·7색 모드 설정으로 신호등 상태(흰색 대기 / 적색 경고 / 초록 완료)를
+  // 계산해 onStop() 때 activity-alias 아이콘을 바꾼다. (브라우저 웹버전은 아무 일도 하지 않음)
+  function syncNativeIconMeta() {
+    if (!IS_NATIVE || !N.setIconMeta) return;
+    var key = (LP.deadline || '24:00') + '|' + (LP.mode7 ? '1' : '0');
+    if (key === lastIconMeta) return;
+    lastIconMeta = key;
+    try { N.setIconMeta(LP.deadline || '24:00', !!LP.mode7); } catch (e) {}
   }
 
   /* ============ 마감 시각 · 신호등 상태 ============ */
@@ -623,6 +635,7 @@
     var mode7Done = LP.mode7 && st === 'done';
 
     document.documentElement.setAttribute('data-state', st);
+    syncNativeIconMeta();
 
     var hero = $('hero');
     var inlineVars = ['--state-ring', '--state-glow', '--state-chip-bg', '--state-chip-text', '--state-cta', '--state-cta-ink'];
@@ -1232,7 +1245,7 @@
     });
 
     $('toggleDynamicIcon').addEventListener('change', function () {
-      if (this.checked) toast('저장하면 오늘 안부 색으로 앱 아이콘이 바뀌어요');
+      if (this.checked) toast('저장하고 앱을 닫으면 안부 상태 아이콘(흰색·적색·초록)으로 바뀌어요');
     });
   }
 

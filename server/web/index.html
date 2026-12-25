@@ -11,12 +11,14 @@
 <meta name="apple-mobile-web-app-title" content="오늘도 안녕">
 <meta name="format-detection" content="telephone=no">
 <title>오늘도 안녕</title>
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png">
-<link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png">
-<link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512.png">
-<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-<link rel="stylesheet" href="/styles.css">
+<link rel="manifest" href="/manifest.webmanifest?v=1.1.1">
+<link rel="apple-touch-icon" sizes="180x180" href="/icons/icon-180.png?v=1.1.1">
+<link rel="apple-touch-icon" sizes="192x192" href="/icons/icon-192.png?v=1.1.1">
+<link rel="apple-touch-icon" sizes="512x512" href="/icons/icon-512.png?v=1.1.1">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png?v=1.1.1">
+<link rel="icon" type="image/png" sizes="48x48" href="/icons/favicon-48.png?v=1.1.1">
+<link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png?v=1.1.1">
+<link rel="stylesheet" href="/styles.css?v=1.1.1">
 </head>
 <body>
 <div class="app" id="appRoot">
@@ -232,17 +234,17 @@
 
         <div class="toggle-row native-only">
           <div class="toggle-copy">
-            <span class="toggle-title">앱 아이콘 색도 함께 바꾸기</span>
-            <span class="toggle-sub">오늘의 안부 색으로 홈 화면 앱 아이콘이 바뀌어요.</span>
+            <span class="toggle-title">앱 아이콘도 함께 바꾸기</span>
+            <span class="toggle-sub">앱을 닫고 홈 화면으로 나갈 때 안부 상태(흰색 대기 → 적색 경고 → 초록 완료)에 맞춰 아이콘이 바뀌어요. (7색 모드에서는 오늘의 색)</span>
           </div>
           <label class="switch">
-            <input type="checkbox" id="toggleDynamicIcon" aria-label="앱 아이콘 색도 함께 바꾸기">
+            <input type="checkbox" id="toggleDynamicIcon" aria-label="앱 아이콘도 함께 바꾸기">
             <span class="slider"></span>
           </label>
         </div>
         <div class="notice-box native-only">
           ℹ️ 안드로이드 런처 특성상 아이콘이 바뀌는 순간 <strong>앱이 잠깐 닫히거나 아이콘이 깜빡일 수 있어요.</strong>
-          잠시 후 홈 화면에 오늘 안부 색 아이콘이 자리 잡습니다.
+          잠시 후 홈 화면에 안부 상태 아이콘(흰색·적색·초록)이 자리 잡습니다.
         </div>
 
         <div class="toggle-row native-only">
@@ -328,6 +330,6 @@
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-<script src="/app.js"></script>
+<script src="/app.js?v=1.1.1"></script>
 </body>
 </html>

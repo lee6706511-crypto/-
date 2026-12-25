@@ -185,6 +185,57 @@ public final class AppState {
         return prefs(c).getBoolean("dynamic_icon", false);
     }
 
+    /* ---------- v1.1.1 신호등 런처 아이콘 메타 ---------- */
+
+    /** 화면(app.js)의 마감 시각·7색 모드 설정을 네이티브 아이콘 판단용으로 받아 둔다. */
+    public static void setIconMeta(Context c, String deadline, boolean mode7) {
+        String dl = (deadline == null || deadline.trim().isEmpty()) ? "24:00" : deadline.trim();
+        if (!"24h".equals(dl) && !dl.matches("\\d{1,2}:\\d{2}")) dl = "24:00";
+        prefs(c).edit()
+                .putString("icon_deadline", dl)
+                .putBoolean("icon_mode7", mode7)
+                .apply();
+    }
+
+    public static String getIconDeadline(Context c) {
+        return prefs(c).getString("icon_deadline", "24:00");
+    }
+
+    public static boolean isIconMode7(Context c) {
+        return prefs(c).getBoolean("icon_mode7", false);
+    }
+
+    /**
+     * 오늘 안부의 신호등 상태: "done"(초록) / "warn"(마감 3시간 전 적색) / "wait"(평소 흰색).
+     * app.js 의 realMyState() 와 같은 규칙이다. (시연용 미리보기는 무시하고 실제 기록만 본다)
+     */
+    public static String getTrafficIconState(Context c) {
+        SharedPreferences p = prefs(c);
+        if (p.contains("h_me_" + todayKey())) return "done";
+        String dl = getIconDeadline(c);
+        LocalTime now = LocalTime.now();
+        long nowMin = now.getHour() * 60L + now.getMinute();
+        long left;
+        if ("24h".equals(dl)) {
+            long ts = p.getLong("last_ts_me", 0L);
+            if (ts > 0) {
+                left = (ts + 86400000L - System.currentTimeMillis()) / 60000L;
+            } else {
+                left = 24 * 60L - nowMin;
+            }
+        } else {
+            int h = 24, m = 0;
+            try {
+                String[] parts = dl.split(":");
+                h = Integer.parseInt(parts[0]);
+                m = Integer.parseInt(parts[1]);
+            } catch (Exception ignored) {
+            }
+            left = (h * 60L + m) - nowMin;
+        }
+        return left <= 180 ? "warn" : "wait";
+    }
+
     public static boolean isReminder(Context c) {
         return prefs(c).getBoolean("reminder", true);
     }

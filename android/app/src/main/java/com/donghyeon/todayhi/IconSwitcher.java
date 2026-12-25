@@ -6,8 +6,10 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 
 /**
- * 동적 런처 아이콘 — activity-alias 8종(기본 + 7가지 안부 색) 중 하나를 켜서
- * 홈 화면 앱 아이콘 색을 오늘의 안부 색으로 바꾼다.
+ * 동적 런처 아이콘 — activity-alias 10종 중 하나를 켜서 홈 화면 앱 아이콘을 바꾼다.
+ *   0 = 기본(실버 링 하트 초록 · 완료) / 1..7 = 기분 색 7가지 / 8 = 흰색 대기 / 9 = 적색 경고
+ *   · 기본(신호등 모드): 평소 흰색 → 마감 3시간 전 적색 → 누르면 초록
+ *   · 기분 색 7가지 모드: 오늘의 안부 색(기존 v1.0 방식 그대로)
  *
  * 앱이 화면에 떠 있는 동안 setComponentEnabledSetting 을 부르면 안드로이드 OS 가
  * 앱 프로세스를 강제로 정리해 앱이 튕긴다. 그래서 상태가 바뀔 때는 목표 별칭만
@@ -18,25 +20,40 @@ import android.content.pm.PackageManager;
 public final class IconSwitcher {
     private static final String PKG = "com.donghyeon.todayhi";
     private static final String[] ALIASES = {
-            PKG + ".LauncherDefault",
-            PKG + ".LauncherForest",
-            PKG + ".LauncherAmber",
-            PKG + ".LauncherSky",
-            PKG + ".LauncherSunset",
-            PKG + ".LauncherViolet",
-            PKG + ".LauncherTeal",
-            PKG + ".LauncherRose"
+            PKG + ".LauncherDefault",   // 0 기본 = 초록(완료)
+            PKG + ".LauncherForest",    // 1
+            PKG + ".LauncherAmber",     // 2
+            PKG + ".LauncherSky",       // 3
+            PKG + ".LauncherSunset",    // 4
+            PKG + ".LauncherViolet",    // 5
+            PKG + ".LauncherTeal",      // 6
+            PKG + ".LauncherRose",      // 7
+            PKG + ".LauncherWait",      // 8 평소 흰색 대기 (v1.1.1)
+            PKG + ".LauncherWarn"       // 9 마감 3시간 전 적색 경고 (v1.1.1)
     };
+    private static final int IDX_DEFAULT = 0;
+    private static final int IDX_WAIT = 8;
+    private static final int IDX_WARN = 9;
     private static final String KEY_ALIAS = "icon_alias";
     private static final String KEY_PENDING = "icon_pending_alias";
 
     private IconSwitcher() {}
 
-    /** 오늘의 안부 색(동적 아이콘 꺼짐이면 기본)에 해당하는 목표 별칭 번호. 0=기본, 1..7=색 */
+    /**
+     * 오늘의 목표 별칭 번호.
+     * 동적 아이콘 꺼짐 → 0(기본 초록). 켜짐 → 기분 색 7색 모드면 오늘의 색(1..7),
+     * 신호등 모드면 평소 흰색(8) / 마감 3시간 전 적색(9) / 완료 초록(0).
+     */
     public static int targetForToday(Context ctx) {
-        if (!AppState.isDynamicIcon(ctx)) return 0;
-        int colorIdx = AppState.getTodayColor(ctx);
-        return (colorIdx >= 0 && colorIdx < 7) ? colorIdx + 1 : 0;
+        if (!AppState.isDynamicIcon(ctx)) return IDX_DEFAULT;
+        if (AppState.isIconMode7(ctx)) {
+            int colorIdx = AppState.getTodayColor(ctx);
+            return (colorIdx >= 0 && colorIdx < 7) ? colorIdx + 1 : IDX_DEFAULT;
+        }
+        String st = AppState.getTrafficIconState(ctx);
+        if ("wait".equals(st)) return IDX_WAIT;
+        if ("warn".equals(st)) return IDX_WARN;
+        return IDX_DEFAULT; // done = 초록(기본)
     }
 
     /**

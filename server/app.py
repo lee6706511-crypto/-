@@ -345,7 +345,7 @@ def health():
         {
             "ok": True,
             "service": "today-hi",
-            "version": "1.1.0",
+            "version": "1.1.1",
             "time": datetime.now(KST).isoformat(timespec="seconds"),
             "pairs": pairs,
             "db": DB_KIND,

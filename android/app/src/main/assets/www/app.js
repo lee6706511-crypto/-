@@ -1,5 +1,5 @@
 /*
-  오늘도 안녕 (Today Hi) v1.1.0 — 앱 화면 로직
+  오늘도 안녕 (Today Hi) v1.1.1 — 앱 화면 로직
   · 안드로이드 앱(WebView)에서는 window.TodayHiNative 로 네이티브 저장소·위젯·동적 아이콘과 연결
   · 브라우저 미리보기에서는 localStorage 로 같은 기능을 체험
   · v1.1.0: 실버 링 하트(흰색 대기 → 마감 3시간 전 적색 → 초록 완료), 사진 적용, 7색 모드 옵션
@@ -41,6 +41,7 @@
   var syncTimer = null;
   var createBusy = false, joinBusy = false;
   var notifGranted = true;
+  var lastIconMeta = '';   // 네이티브에 마지막으로 알린 마감 시각·7색 모드
 
   /* ============ 로컬 UI 설정 (사진·7색 모드·마감 시각·시연 미리보기) ============ */
   var LP_KEYS = {
@@ -140,6 +141,17 @@
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+  }
+
+  /* ============ v1.1.1 네이티브 런처 아이콘 메타 동기화 ============ */
+  // 안드로이드 앱은 이 마감 시각·7색 모드 설정으로 신호등 상태(흰색 대기 / 적색 경고 / 초록 완료)를
+  // 계산해 onStop() 때 activity-alias 아이콘을 바꾼다. (브라우저 웹버전은 아무 일도 하지 않음)
+  function syncNativeIconMeta() {
+    if (!IS_NATIVE || !N.setIconMeta) return;
+    var key = (LP.deadline || '24:00') + '|' + (LP.mode7 ? '1' : '0');
+    if (key === lastIconMeta) return;
+    lastIconMeta = key;
+    try { N.setIconMeta(LP.deadline || '24:00', !!LP.mode7); } catch (e) {}
   }
 
   /* ============ 마감 시각 · 신호등 상태 ============ */
@@ -608,6 +620,7 @@
     var mode7Done = LP.mode7 && st === 'done';
 
     document.documentElement.setAttribute('data-state', st);
+    syncNativeIconMeta();
 
     var hero = $('hero');
     var inlineVars = ['--state-ring', '--state-glow', '--state-chip-bg', '--state-chip-text', '--state-cta', '--state-cta-ink'];
@@ -1181,7 +1194,7 @@
     });
 
     $('toggleDynamicIcon').addEventListener('change', function () {
-      if (this.checked) toast('저장하고 앱을 닫으면 오늘 안부 색 아이콘으로 바뀌어요');
+      if (this.checked) toast('저장하고 앱을 닫으면 안부 상태 아이콘(흰색·적색·초록)으로 바뀌어요');
     });
   }
 

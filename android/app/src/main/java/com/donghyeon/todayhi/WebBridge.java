@@ -90,6 +90,16 @@ public class WebBridge {
         IconSwitcher.recordPendingForToday(activity);
     }
 
+    /**
+     * v1.1.1: 화면의 마감 시각·7색 모드 설정을 받아 두고, 오늘 신호등 상태에 맞는
+     * 아이콘을 목표로 기록한다. 실제 런처 아이콘 전환은 MainActivity.onStop() 에서 한다.
+     */
+    @JavascriptInterface
+    public void setIconMeta(String deadline, boolean mode7) {
+        AppState.setIconMeta(activity, deadline, mode7);
+        IconSwitcher.recordPendingForToday(activity);
+    }
+
     @JavascriptInterface
     public void updateWidget() {
         TodayHiWidgetProvider.refresh(activity);
@@ -160,7 +170,7 @@ public class WebBridge {
         JSONObject o = new JSONObject();
         try {
             o.put("platform", "android");
-            String versionName = "1.1.0";
+            String versionName = "1.1.1";
             try {
                 android.content.pm.PackageInfo pi = activity.getPackageManager()
                         .getPackageInfo(activity.getPackageName(), 0);

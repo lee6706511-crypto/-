@@ -4,7 +4,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 실버 링 하트 모노크롬(테마 아이콘) -->
+    <path
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="4.2"
+        android:pathData="M54,20a34,34 0,1 1,0 68a34,34 0,1 1,0 -68z" />
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,28a19,19 0,1 1,0 38a19,19 0,1 1,0 -38zM48,62h12v6h-12zM42,66h24v5.5a5.5,5.5 0,0 1,-5.5 5.5h-13a5.5,5.5 0,0 1,-5.5 -5.5z" />
+        android:pathData="M54,72.5 C41.5,63.2 34.5,55.2 34.5,46.2 C34.5,39.5 39.6,34.7 45.7,34.7 C49.6,34.7 52.6,36.6 54,39.4 C55.4,36.6 58.4,34.7 62.3,34.7 C68.4,34.7 73.5,39.5 73.5,46.2 C73.5,55.2 66.5,63.2 54,72.5 Z" />
 </vector>
