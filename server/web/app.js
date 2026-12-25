@@ -1,5 +1,5 @@
 /*
-  오늘도 안녕 (Today Hi) — 아이폰 PWA(웹) 화면 로직
+  오늘도 안녕 (Today Hi) v1.1.0 — 아이폰 PWA(웹) 화면 로직
   · 이 파일은 server/web 전용 웹 버전입니다. (안드로이드 원본은 android/.../www/app.js)
   · 기본 서버 주소 = window.location.origin (이 페이지를 서빙하는 서버에 바로 연결)
   · TodayHiNative 브리지가 없으면 localStorage 저장 · 클립보드/공유/tel/진동은 웹 API 로 대체
@@ -23,8 +23,12 @@
 
   var DOW = ['일', '월', '화', '수', '목', '금', '토'];
 
-  var SVG_HEART = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20.3s-7.3-4.5-7.3-10.1A4.2 4.2 0 0 1 12 7.6a4.2 4.2 0 0 1 7.3 2.6c0 5.6-7.3 10.1-7.3 10.1z"/></svg>';
-  var SVG_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.8l4.2 4.2L19 7.4"/></svg>';
+  var HERO_ART = {
+    wait: '/assets/hero-wait.webp',
+    warn: '/assets/hero-warn.webp',
+    done: '/assets/hero-done.webp',
+    ring: '/assets/hero-ring.webp'
+  };
 
   var N = window.TodayHiNative || null;
   var IS_NATIVE = !!N;
@@ -35,6 +39,100 @@
     document.documentElement.classList.toggle('is-native', IS_NATIVE);
   }
 
+  var S = null;              // 현재 스냅샷 상태
+  var activeWho = 'me';
+  var settingsOpen = false;
+  var pendingTheme = 'auto';
+  // pendingColor: 내가 방금 고른(또는 돌린) 오늘 색. 서버 값을 받아 덮어쓰기 전에 먼저 서버로 보낸다.
+  var sync = { status: 'local', busy: false, pending: false, pendingColor: null, lastSync: 0, peerJoined: false };
+  var syncTimer = null;
+  var createBusy = false, joinBusy = false;
+  var notifGranted = true;
+
+  /* ============ 로컬 UI 설정 (사진·7색 모드·마감 시각·시연 미리보기) ============ */
+  var LP_KEYS = {
+    photo: 'todayhi_photo_v1',
+    mode7: 'todayhi_mode7_v1',
+    deadline: 'todayhi_deadline_v1',
+    demo: 'todayhi_demo_v1'
+  };
+  var LP = { photo: '', mode7: false, deadline: '24:00', demo: '' };
+
+  function lpGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lpSet(k, v) {
+    try {
+      if (v === '' || v == null) localStorage.removeItem(k);
+      else localStorage.setItem(k, String(v));
+      return true;
+    } catch (e) { return false; }
+  }
+  function loadLP() {
+    LP.photo = lpGet(LP_KEYS.photo) || '';
+    LP.mode7 = lpGet(LP_KEYS.mode7) === '1';
+    LP.deadline = lpGet(LP_KEYS.deadline) || '24:00';
+    var dm = lpGet(LP_KEYS.demo) || '';
+    LP.demo = (dm === 'wait' || dm === 'warn' || dm === 'done') ? dm : '';
+  }
+  function saveLP() {
+    var ok = true;
+    ok = lpSet(LP_KEYS.photo, LP.photo) && ok;
+    ok = lpSet(LP_KEYS.mode7, LP.mode7 ? '1' : '') && ok;
+    ok = lpSet(LP_KEYS.deadline, LP.deadline === '24:00' ? '' : LP.deadline) && ok;
+    ok = lpSet(LP_KEYS.demo, LP.demo) && ok;
+    return ok;
+  }
+  function applyQueryDemo() {
+    try {
+      var q = new URLSearchParams(window.location.search).get('demo');
+      if (q === 'wait' || q === 'warn' || q === 'done') LP.demo = q;
+      else if (q === 'off') LP.demo = '';
+      else return;
+      saveLP();
+    } catch (e) {}
+  }
+
+  /* ============ 작은 유틸 ============ */
+  function $(id) { return document.getElementById(id); }
+  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
+  function dateKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
+  function todayKey() { return dateKey(new Date()); }
+  function nowHM() { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  function dayOfYear(d) { var start = new Date(d.getFullYear(), 0, 0); return Math.floor((d - start) / 86400000); }
+  function hidden(el, h) { if (el) el.hidden = !!h; }
+  function hexToRgba(hex, a) {
+    var h = hex.replace('#', '');
+    var r = parseInt(h.substring(0, 2), 16), g = parseInt(h.substring(2, 4), 16), b = parseInt(h.substring(4, 6), 16);
+    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
+  }
+  function hexHue(hex) {
+    var h = hex.replace('#', '');
+    var r = parseInt(h.substring(0, 2), 16) / 255, g = parseInt(h.substring(2, 4), 16) / 255, b = parseInt(h.substring(4, 6), 16) / 255;
+    var max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    if (d === 0) return 0;
+    var hh;
+    if (max === r) hh = ((g - b) / d) % 6;
+    else if (max === g) hh = (b - r) / d + 2;
+    else hh = (r - g) / d + 4;
+    hh *= 60;
+    if (hh < 0) hh += 360;
+    return hh;
+  }
+  function formatAgo(ts) {
+    if (!ts) return '';
+    var diffMin = Math.floor((Date.now() - ts) / 60000);
+    if (diffMin < 1) return '방금 전';
+    if (diffMin < 60) return diffMin + '분 전';
+    var h = Math.floor(diffMin / 60);
+    if (h < 24) return h + '시간 전';
+    return Math.floor(h / 24) + '일 전';
+  }
+  function formatSpan(mins) {
+    mins = Math.max(0, Math.round(mins));
+    var h = Math.floor(mins / 60), m = mins % 60;
+    if (h > 0 && m > 0) return h + '시간 ' + m + '분';
+    if (h > 0) return h + '시간';
+    return m + '분';
+  }
   function vibrate(ms) {
     try {
       if (IS_NATIVE && N.vibrate) { N.vibrate(ms); return; }
@@ -50,39 +148,6 @@
     return false;
   }
 
-  var S = null;              // 현재 스냅샷 상태
-  var activeWho = 'me';
-  var settingsOpen = false;
-  var pendingTheme = 'auto';
-  // pendingColor: 내가 방금 고른(또는 돌린) 오늘 색. 서버 값을 받아 덮어쓰기 전에 먼저 서버로 보낸다.
-  var sync = { status: 'local', busy: false, pending: false, pendingColor: null, lastSync: 0, peerJoined: false };
-  var syncTimer = null;
-  var createBusy = false, joinBusy = false;
-  var notifGranted = true;
-
-  /* ============ 작은 유틸 ============ */
-  function $(id) { return document.getElementById(id); }
-  function pad2(n) { return n < 10 ? '0' + n : '' + n; }
-  function dateKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
-  function todayKey() { return dateKey(new Date()); }
-  function nowHM() { var d = new Date(); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
-  function dayOfYear(d) { var start = new Date(d.getFullYear(), 0, 0); return Math.floor((d - start) / 86400000); }
-  function hidden(el, h) { if (el) el.hidden = !!h; }
-  function hexToRgba(hex, a) {
-    var h = hex.replace('#', '');
-    var r = parseInt(h.substring(0, 2), 16), g = parseInt(h.substring(2, 4), 16), b = parseInt(h.substring(4, 6), 16);
-    return 'rgba(' + r + ',' + g + ',' + b + ',' + a + ')';
-  }
-  function formatAgo(ts) {
-    if (!ts) return '';
-    var diffMin = Math.floor((Date.now() - ts) / 60000);
-    if (diffMin < 1) return '방금 전';
-    if (diffMin < 60) return diffMin + '분 전';
-    var h = Math.floor(diffMin / 60);
-    if (h < 24) return h + '시간 전';
-    return Math.floor(h / 24) + '일 전';
-  }
-
   var toastTimer = null;
   function toast(msg) {
     var el = $('toast');
@@ -90,6 +155,38 @@
     el.classList.add('show');
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, 2400);
+  }
+
+  /* ============ 마감 시각 · 신호등 상태 ============ */
+  function deadlineInfo() {
+    var now = new Date();
+    if (LP.deadline === '24h') {
+      var ts = (S && S.lastTs && S.lastTs.me) || 0;
+      if (ts > 0) {
+        return { left: Math.floor((ts + 86400000 - now.getTime()) / 60000), kind: '24h' };
+      }
+    }
+    var hm = (LP.deadline || '24:00').split(':');
+    var h = parseInt(hm[0], 10), m = parseInt(hm[1], 10);
+    if (isNaN(h)) h = 24;
+    if (isNaN(m)) m = 0;
+    var nowMin = now.getHours() * 60 + now.getMinutes();
+    return { left: (h * 60 + m) - nowMin, kind: 'daily' };
+  }
+
+  function realMyState(dl) {
+    if ((S.history.me || {})[S.date]) return 'done';
+    return (dl.left <= 180) ? 'warn' : 'wait';
+  }
+
+  function currentMyState() {
+    if (LP.demo === 'wait' || LP.demo === 'warn' || LP.demo === 'done') return LP.demo;
+    return realMyState(deadlineInfo());
+  }
+
+  function currentPartnerState(dl) {
+    if ((S.history.other || {})[S.date]) return 'done';
+    return (dl.left <= 180) ? 'warn' : 'wait';
   }
 
   /* ============ 브라우저 미리보기용 저장소 (localStorage) ============ */
@@ -274,13 +371,21 @@
     return (mq && mq.matches) ? 'cream' : 'dark';
   }
 
-  function applyTheme(mode) {
-    var resolved = resolveTheme(mode || (S && S.theme) || 'auto');
-    document.documentElement.setAttribute('data-theme', resolved);
-    var bg = resolved === 'cream' ? '#FBF4E8' : '#0F1626';
+  function applyChrome(resolved) {
+    var st = document.documentElement.getAttribute('data-state') || 'wait';
+    var map = resolved === 'cream'
+      ? { wait: '#F7F4EF', warn: '#FBEDEC', done: '#EAF7F0' }
+      : { wait: '#0F1626', warn: '#24141A', done: '#0E2119' };
+    var bg = map[st] || map.wait;
     var meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.setAttribute('content', bg);
     if (IS_NATIVE && N.setChrome) N.setChrome(bg, resolved === 'cream');
+  }
+
+  function applyTheme(mode) {
+    var resolved = resolveTheme(mode || (S && S.theme) || 'auto');
+    document.documentElement.setAttribute('data-theme', resolved);
+    applyChrome(resolved);
   }
 
   if (mq) {
@@ -427,7 +532,7 @@
     if (createBusy) return;
     if (!normUrl(S.serverUrl)) {
       openSettings();
-      toast('설정에서 서버 주소를 먼저 넣어 주세요');
+      toast('색·사진 시트에서 서버 주소를 먼저 넣어 주세요');
       return;
     }
     createBusy = true;
@@ -461,7 +566,7 @@
     }
     if (!normUrl(S.serverUrl)) {
       openSettings();
-      toast('설정에서 서버 주소를 먼저 넣어 주세요');
+      toast('색·사진 시트에서 서버 주소를 먼저 넣어 주세요');
       return;
     }
     joinBusy = true;
@@ -502,97 +607,107 @@
   }
 
   /* ============ 렌더링 ============ */
-  function lampEls(who) {
-    var isMe = who === 'me';
-    return {
-      lamp: $(isMe ? 'lampMe' : 'lampOther'),
-      orb: $(isMe ? 'orbMe' : 'orbOther'),
-      name: $(isMe ? 'nameMe' : 'nameOther'),
-      pill: $(isMe ? 'pillMe' : 'pillOther'),
-      status: $(isMe ? 'statusMe' : 'statusOther'),
-      time: $(isMe ? 'timeMe' : 'timeOther'),
-      note: $(isMe ? 'noteMe' : 'noteOther'),
-      hint: $(isMe ? 'hintMe' : 'hintOther'),
-      icon: $(isMe ? 'iconMe' : 'iconOther')
-    };
-  }
-
   function getNoteToday(who) {
     var n = S.notes && S.notes[who];
     if (n && n.date === S.date && n.text) return n.text;
     return '';
   }
 
-  function renderLamp(who) {
-    var e = lampEls(who);
-    var isMe = who === 'me';
-    var rec = (S.history[who] || {})[S.date];
-    var note = getNoteToday(who);
-    var lastTs = (S.lastTs && S.lastTs[who]) || 0;
+  function renderHero() {
+    var st = currentMyState();
+    var dl = deadlineInfo();
+    var hasPhoto = !!LP.photo;
+    var resolved = resolveTheme(S.theme);
+    var isDark = resolved !== 'cream';
+    var p = PALETTE[S.todayColorIdx] || PALETTE[0];
+    var mode7Done = LP.mode7 && st === 'done';
 
-    e.name.textContent = isMe ? S.nameMe : S.nameOther;
+    document.documentElement.setAttribute('data-state', st);
 
-    if (rec) {
-      var p = PALETTE[(rec.c >= 0 && rec.c < PALETTE.length) ? rec.c : S.todayColorIdx];
-      e.lamp.classList.add('is-on');
-      e.lamp.style.background = 'linear-gradient(155deg, ' + p.hex + ' 0%, ' + p.dark + ' 100%)';
-      e.lamp.style.boxShadow = 'inset 0 1px 0 rgba(255,255,255,0.30), 0 18px 40px ' + hexToRgba(p.dark, 0.55);
-      e.pill.textContent = '오늘 확인';
-      e.status.textContent = '오늘 안부 완료!';
-      e.time.textContent = rec.hm + ' 확인 · ' + p.name;
-      e.note.textContent = note ? '“' + note + '”' : p.desc;
-      e.hint.textContent = '누르면 색 변경';
-      e.icon.innerHTML = SVG_CHECK;
-    } else {
-      e.lamp.classList.remove('is-on');
-      e.lamp.style.background = '';
-      e.lamp.style.boxShadow = '';
-      e.pill.textContent = '대기 중';
-      e.status.textContent = '아직 안 눌렀어요';
-      if (lastTs) e.time.textContent = '마지막 확인: ' + formatAgo(lastTs);
-      else e.time.textContent = isMe ? '오늘 1번 톡 눌러 주세요' : '오늘 아직 확인 전이에요';
-      e.note.textContent = note ? '“' + note + '”' : (isMe ? '한마디를 골라 남길 수 있어요' : '오늘 한 번 톡 눌러 주세요');
-      e.hint.textContent = '안부 누르기';
-      e.icon.innerHTML = SVG_HEART;
+    var hero = $('hero');
+    var inlineVars = ['--state-ring', '--state-glow', '--state-chip-bg', '--state-chip-text', '--state-cta', '--state-cta-ink'];
+    inlineVars.forEach(function (v) { hero.style.removeProperty(v); });
+    if (mode7Done) {
+      hero.style.setProperty('--state-ring', p.hex);
+      hero.style.setProperty('--state-glow', hexToRgba(p.hex, 0.5));
+      hero.style.setProperty('--state-chip-bg', hexToRgba(p.hex, 0.18));
+      hero.style.setProperty('--state-chip-text', isDark ? p.hex : p.dark);
+      hero.style.setProperty('--state-cta', p.hex);
+      hero.style.setProperty('--state-cta-ink', '#FFFFFF');
     }
-    e.lamp.setAttribute('aria-pressed', rec ? 'true' : 'false');
+
+    $('heroName').textContent = S.nameMe;
+
+    var chipText, ctaText, footText;
+    if (st === 'done') {
+      chipText = hasPhoto ? '내 사진 + 초록 링 완료' : '오늘 안부 확인 완료';
+      if (LP.mode7) chipText = (hasPhoto ? '내 사진 + ' : '') + '오늘 안부 확인 완료 · ' + p.name;
+      ctaText = '오늘 안녕! 전송됨';
+      var otherDone = !!(S.history.other || {})[S.date] || !!LP.demo;
+      if (LP.mode7) footText = otherDone ? '두 사람 모두 오늘 안부 확인' : S.nameOther + ' 님은 아직 대기 중';
+      else if (otherDone) footText = '두 사람 모두 초록으로 켜짐';
+      else if (hasPhoto) footText = '대기 흰링 · 3시간 전 적색링';
+      else footText = S.nameOther + ' 님은 아직 대기 중';
+    } else if (st === 'warn') {
+      var leftMin = dl.left;
+      if (LP.demo === 'warn' && (leftMin > 180 || leftMin <= 0)) leftMin = 165;
+      chipText = leftMin <= 0 ? '마감 시간이 지났어요!' : '마감 ' + formatSpan(leftMin) + ' 전!';
+      ctaText = '지금 안부 보내기';
+      footText = '누르면 즉시 초록색 전환';
+    } else {
+      chipText = LP.mode7 ? ('오늘 아직 안 눌렀어요 · 오늘 색 ' + p.name) : '오늘 아직 안 눌렀어요';
+      ctaText = '하트 눌러 안부 켜기';
+      var beforeWarn = dl.left - 180;
+      footText = beforeWarn > 0 ? ('적색 알림까지 ' + formatSpan(beforeWarn)) : '곧 적색 알림이 켜져요';
+    }
+    $('heroChip').textContent = chipText;
+    $('ctaText').textContent = ctaText;
+    $('heroFoot').textContent = footText;
+    $('demoFlag').hidden = !LP.demo;
+
+    var note = getNoteToday('me');
+    var noteEl = $('heroNote');
+    if (note) { noteEl.hidden = false; noteEl.textContent = '“' + note + '”'; }
+    else { noteEl.hidden = true; noteEl.textContent = ''; }
+
+    var art = $('heroArt'), ph = $('heroPhoto'), ring = $('heroRing'), badge = $('heroBadge');
+    art.src = HERO_ART[st];
+    art.style.filter = mode7Done ? ('hue-rotate(' + Math.round(hexHue(p.hex) - 145) + 'deg) saturate(1.15)') : '';
+    art.hidden = hasPhoto;
+    ph.hidden = !hasPhoto;
+    ring.hidden = !hasPhoto;
+    if (hasPhoto) { if (ph.getAttribute('src') !== LP.photo) ph.src = LP.photo; }
+    else ph.removeAttribute('src');
+    badge.hidden = !(hasPhoto && st === 'done');
+    $('heroBtn').className = 'hero-btn state-' + st + (hasPhoto ? ' has-photo' : '');
+    $('heroBtn').setAttribute('aria-label', '내 오늘 안부 누르기 · ' + chipText);
+
+    $('photoBtnLabel').textContent = hasPhoto ? '사진 변경 / 해제' : '사진 적용';
+    $('photoBtn').className = 'photo-pill' + (hasPhoto ? ' has-photo' : '');
+
+    // 시트 안 사진 영역
+    var applyBtn = $('sheetPhotoApplyBtn');
+    if (applyBtn) applyBtn.textContent = hasPhoto ? '사진 바꾸기' : '사진 적용';
+    var prevRow = $('photoPreviewRow'), prevImg = $('photoPreviewImg');
+    if (prevRow) {
+      prevRow.hidden = !hasPhoto;
+      if (hasPhoto && prevImg) prevImg.src = LP.photo;
+    }
   }
 
-  function renderBondBar() {
-    var meRec = (S.history.me || {})[S.date];
-    var otherRec = (S.history.other || {})[S.date];
-    var p = PALETTE[S.todayColorIdx] || PALETTE[0];
-
-    var bar = $('bondBar'), dot = $('bondDot'), text = $('bondText'), sub = $('bondSub'), chip = $('todayColorChip');
-    chip.textContent = p.name;
-
-    bar.classList.remove('is-lit');
-    if (meRec && otherRec) {
-      bar.classList.add('is-lit');
-      bar.style.background = 'linear-gradient(120deg, ' + p.dark + ' 0%, ' + p.hex + ' 100%)';
-      bar.style.borderColor = 'rgba(255,255,255,0.34)';
-      dot.style.background = '#FFFFFF';
-      dot.style.boxShadow = '0 0 12px rgba(255,255,255,0.9)';
-      text.textContent = '오늘 두 사람 모두 무사히 확인했어요';
-      sub.textContent = S.nameMe + ' ' + meRec.hm + ' · ' + S.nameOther + ' ' + otherRec.hm;
-    } else if (meRec || otherRec) {
-      var whoDone = meRec ? S.nameMe : S.nameOther;
-      var whoWait = meRec ? S.nameOther : S.nameMe;
-      bar.classList.add('is-lit');
-      bar.style.background = 'linear-gradient(120deg, ' + p.dark + ' 0%, ' + p.dark + ' 100%)';
-      bar.style.borderColor = p.hex;
-      dot.style.background = p.hex;
-      dot.style.boxShadow = '0 0 10px ' + hexToRgba(p.hex, 0.9);
-      text.textContent = whoDone + ' 님이 오늘 색을 켰어요';
-      sub.textContent = whoWait + ' 님도 누르면 둘 다 ' + p.name + ' 색으로 이어져요';
-    } else {
-      bar.style.background = '';
-      bar.style.borderColor = '';
-      dot.style.background = '';
-      dot.style.boxShadow = '';
-      text.textContent = '오늘의 첫 안부를 눌러 주세요';
-      sub.textContent = '누르면 두 사람 화면이 ‘' + p.name + '’ 색으로 함께 물들어요';
-    }
+  function renderPartner() {
+    var dl = deadlineInfo();
+    var rec = (S.history.other || {})[S.date];
+    var st = LP.demo ? 'done' : currentPartnerState(dl);
+    var card = $('partnerCard');
+    $('partnerName').textContent = S.nameOther;
+    var status;
+    if (rec || LP.demo) status = getNoteToday('other') ? '초록 · 안부 OK' : '초록 · 확인 완료';
+    else if (st === 'warn') status = '적색 · 마감 임박';
+    else status = '흰색 · 대기 중';
+    $('partnerStatus').textContent = status;
+    $('partnerThumbImg').src = HERO_ART[st];
+    card.className = 'partner-card p-' + st;
   }
 
   function renderAlert() {
@@ -606,7 +721,7 @@
         text.textContent = S.nameOther + ' 확인이 ' + formatAgo(otherLast) + '이에요. 가볍게 안부 전화 한번 드려 볼까요?';
         callBtn.hidden = false;
       } else {
-        text.textContent = S.nameOther + ' 확인이 ' + formatAgo(otherLast) + '이에요. 설정에 전화번호를 넣으면 여기서 바로 전화를 걸 수 있어요.';
+        text.textContent = S.nameOther + ' 확인이 ' + formatAgo(otherLast) + '이에요. 색·사진 시트에서 전화번호를 넣으면 여기서 바로 전화를 걸 수 있어요.';
         callBtn.hidden = true;
       }
     } else {
@@ -736,7 +851,7 @@
     } else if (normUrl(S.serverUrl)) {
       line.textContent = '서버가 준비되어 있어요. 초대 코드를 만들거나, 받은 코드를 넣어 보세요.';
     } else {
-      line.textContent = '서버 주소 없이도 이 폰에서 두 무드등을 눌러 바로 체험할 수 있어요.';
+      line.textContent = '서버 주소 없이도 이 폰에서 두 사람의 안부를 바로 체험할 수 있어요.';
     }
   }
 
@@ -745,46 +860,45 @@
     var now = new Date();
     $('todayLine').textContent = now.getFullYear() + '년 ' + (now.getMonth() + 1) + '월 ' + now.getDate() + '일 (' + DOW[now.getDay()] + ')';
 
-    renderLamp('me');
-    renderLamp('other');
-    renderBondBar();
+    renderHero();
+    renderPartner();
     renderAlert();
     renderQuick();
     renderPalette();
     renderHistory();
     renderPair();
+    applyTheme(S.theme);
   }
 
   /* ============ 동작 ============ */
-  function playWave(who) {
-    var orb = $(who === 'me' ? 'orbMe' : 'orbOther');
-    var lamp = $(who === 'me' ? 'lampMe' : 'lampOther');
-    lamp.classList.remove('pulse');
-    void lamp.offsetWidth;
-    lamp.classList.add('pulse');
-    setTimeout(function () { lamp.classList.remove('pulse'); }, 380);
-    var w = document.createElement('span');
-    w.className = 'orb-wave';
-    orb.appendChild(w);
-    setTimeout(function () { if (w.parentNode) w.parentNode.removeChild(w); }, 700);
+  function playHeroWave() {
+    var btn = $('heroBtn');
+    btn.classList.remove('pulse');
+    void btn.offsetWidth;
+    btn.classList.add('pulse');
+    setTimeout(function () { btn.classList.remove('pulse'); }, 760);
   }
 
-  function checkIn(who) {
-    if (who === 'other' && isPaired()) {
-      toast(S.nameOther + ' 님의 안부는 상대방 폰에서 눌러요. 이 폰은 내 안부를 눌러 주세요!');
+  function checkIn() {
+    if (LP.demo) { LP.demo = ''; saveLP(); }
+    var rec = (S.history && S.history.me && S.history.me[S.date]) || null;
+    if (rec && !LP.mode7) {
+      toast('오늘 안부는 이미 보냈어요 (' + rec.hm + ' 확인)');
+      playHeroWave();
+      render();
       return;
     }
-    var alreadyToday = !!(S.history && S.history.me && S.history.me[S.date]);
-    S = Backend.checkIn(who);
+    var alreadyToday = !!rec;
+    S = Backend.checkIn('me');
     // 짝과 연결된 상태에서 같은 날 다시 누르면(색 돌리기) 그 색을 서버로 먼저 보낸다
-    if (isPaired() && who === 'me' && alreadyToday) sync.pendingColor = S.todayColorIdx;
-    playWave('me');
-    playWave('other');
+    if (isPaired() && alreadyToday) sync.pendingColor = S.todayColorIdx;
     vibrate(14);
     render();
-    var nameWho = who === 'me' ? S.nameMe : S.nameOther;
+    playHeroWave();
     var p = PALETTE[S.todayColorIdx];
-    toast(nameWho + ' · ' + p.name + ' 색으로 안부가 켜졌어요!');
+    if (alreadyToday) toast(S.nameMe + ' · ' + p.name + ' 색으로 오늘 안부 색을 바꿨어요!');
+    else if (LP.mode7) toast(S.nameMe + ' · ' + p.name + ' 색으로 안부가 켜졌어요!');
+    else toast('오늘 안부를 보냈어요! 초록색으로 켜졌어요');
     requestSync(200);
   }
 
@@ -793,8 +907,6 @@
     S = Backend.setColor(idx);
     // 짝과 연결된 상태에서는 고른 색이 다음 동기화에 서버 예전 색으로 덮이지 않게 먼저 올린다
     if (isPaired()) sync.pendingColor = idx;
-    playWave('me');
-    playWave('other');
     vibrate(10);
     render();
     toast('오늘 함께 바뀔 색을 ‘' + PALETTE[idx].name + '’로 골랐어요');
@@ -811,7 +923,15 @@
 
   function dialOther() {
     var phone = (S.phoneOther || '').trim();
-    if (!phone) { openSettings(); toast('설정에서 상대방 전화번호를 넣어 주세요'); return; }
+    if (!phone) {
+      openSettings();
+      toast('색·사진 시트에서 상대방 전화번호를 넣어 주세요');
+      setTimeout(function () {
+        var el = $('inputPhoneOther');
+        if (el && el.scrollIntoView) { try { el.scrollIntoView({ block: 'center' }); } catch (e) {} }
+      }, 80);
+      return;
+    }
     if (IS_NATIVE && N.dial) {
       N.dial(phone);
     } else {
@@ -850,7 +970,7 @@
   }
 
   function shareCode() {
-    var text = '오늘도 안녕 — 우리 둘의 초대 코드: ' + S.pairCode + '\n앱에서 이 코드를 넣으면 오늘의 안부 색이 함께 이어져요.';
+    var text = '오늘도 안녕 — 우리 둘의 초대 코드: ' + S.pairCode + '\n앱에서 이 코드를 넣으면 오늘의 안부가 함께 이어져요.';
     if (IS_NATIVE && N.shareText) { N.shareText(text); return; }
     if (navigator.share) {
       try {
@@ -861,7 +981,64 @@
     copyText(S.pairCode);
   }
 
-  /* ============ 설정 시트 ============ */
+  /* ============ 사진 적용 ============ */
+  function openPhotoPicker() {
+    var m = $('photoMenu');
+    if (m) m.hidden = true;
+    var inp = $('photoInput');
+    if (!inp) return;
+    inp.value = '';
+    inp.click();
+  }
+
+  function handlePhotoFile(file) {
+    if (!file) return;
+    if (file.type && !/^image\//.test(file.type)) {
+      toast('사진 파일을 골라 주세요');
+      return;
+    }
+    toast('사진을 넣는 중이에요…');
+    var reader = new FileReader();
+    reader.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        try {
+          var w = img.naturalWidth || img.width, h = img.naturalHeight || img.height;
+          var side = Math.min(w, h);
+          var out = Math.min(512, Math.max(64, side));
+          var cv = document.createElement('canvas');
+          cv.width = out; cv.height = out;
+          var ctx = cv.getContext('2d');
+          ctx.drawImage(img, (w - side) / 2, (h - side) / 2, side, side, 0, 0, out, out);
+          var data = cv.toDataURL('image/jpeg', 0.8);
+          if (!lpSet(LP_KEYS.photo, data)) {
+            toast('사진을 저장하지 못했어요. 다른 사진을 골라 주세요');
+            return;
+          }
+          LP.photo = data;
+          render();
+          toast('사진을 하트 버튼에 넣었어요');
+        } catch (e) {
+          toast('사진을 넣지 못했어요');
+        }
+      };
+      img.onerror = function () { toast('사진을 읽지 못했어요'); };
+      img.src = reader.result;
+    };
+    reader.onerror = function () { toast('사진을 읽지 못했어요'); };
+    reader.readAsDataURL(file);
+  }
+
+  function clearPhoto() {
+    LP.photo = '';
+    lpSet(LP_KEYS.photo, '');
+    var m = $('photoMenu');
+    if (m) m.hidden = true;
+    render();
+    toast('사진을 뺐어요');
+  }
+
+  /* ============ 색·사진 시트 ============ */
   function openSettings() {
     settingsOpen = true;
     pendingTheme = S.theme || 'auto';
@@ -871,12 +1048,31 @@
     $('inputServerUrl').value = S.serverUrl || '';
     $('toggleDynamicIcon').checked = !!S.dynamicIcon;
     $('toggleReminder').checked = !!S.reminder;
+    $('toggleMode7').checked = !!LP.mode7;
+    $('inputDeadline').value = LP.deadline;
     syncThemeButtons();
+    syncMode7UI();
+    syncDemoButtons();
     refreshNotifPerm();
     refreshGuide();
     var sc = document.querySelector('#settingsSheet .sheet-scroll');
     if (sc) sc.scrollTop = 0;
     $('settingsBackdrop').classList.add('open');
+  }
+
+  function syncMode7UI() {
+    var on = !!$('toggleMode7').checked;
+    hidden($('paletteSection'), !on);
+  }
+
+  function syncDemoButtons() {
+    var opts = document.querySelectorAll('[data-demo-opt]');
+    for (var i = 0; i < opts.length; i++) {
+      var v = opts[i].getAttribute('data-demo-opt');
+      var on = (LP.demo || '') === v;
+      opts[i].classList.toggle('active', on);
+      opts[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
   }
 
   function refreshNotifPerm() {
@@ -900,10 +1096,15 @@
   function closeSettings(revertTheme) {
     settingsOpen = false;
     $('settingsBackdrop').classList.remove('open');
+    var m = $('photoMenu');
+    if (m) m.hidden = true;
     if (revertTheme) applyTheme(S.theme);
   }
 
   function saveSettings() {
+    LP.mode7 = !!$('toggleMode7').checked;
+    LP.deadline = $('inputDeadline').value || '24:00';
+    saveLP();
     var o = {
       nameMe: $('inputNameMe').value.trim() || '동현',
       nameOther: $('inputNameOther').value.trim() || '어머니',
@@ -914,7 +1115,6 @@
       reminder: $('toggleReminder').checked
     };
     S = Backend.saveSettings(o);
-    applyTheme(S.theme);
     closeSettings(false);
     render();
     toast('설정을 저장했어요');
@@ -943,13 +1143,40 @@
 
   /* ============ 이벤트 연결 ============ */
   function bindEvents() {
-    $('lampMe').addEventListener('click', function () { checkIn('me'); });
-    $('lampOther').addEventListener('click', function () { checkIn('other'); });
+    $('heroBtn').addEventListener('click', checkIn);
+    $('ctaBtn').addEventListener('click', checkIn);
+    $('callOtherBtn').addEventListener('click', dialOther);
+    $('alertCallBtn').addEventListener('click', dialOther);
+
+    $('photoBtn').addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      if (!LP.photo) { openPhotoPicker(); return; }
+      var m = $('photoMenu');
+      m.hidden = !m.hidden;
+    });
+    $('photoMenu').addEventListener('click', function (ev) { ev.stopPropagation(); });
+    document.addEventListener('click', function () {
+      var m = $('photoMenu');
+      if (m && !m.hidden) m.hidden = true;
+    });
+    $('photoChangeBtn').addEventListener('click', openPhotoPicker);
+    $('photoClearBtn').addEventListener('click', clearPhoto);
+    $('sheetPhotoApplyBtn').addEventListener('click', openPhotoPicker);
+    $('sheetPhotoClearBtn').addEventListener('click', clearPhoto);
+    $('photoInput').addEventListener('change', function () {
+      handlePhotoFile(this.files && this.files[0]);
+      this.value = '';
+    });
+
+    $('demoFlag').addEventListener('click', function () {
+      LP.demo = '';
+      saveLP();
+      render();
+      toast('실제 기록 화면으로 돌아왔어요');
+    });
 
     $('tabMe').addEventListener('click', function () { activeWho = 'me'; renderQuick(); });
     $('tabOther').addEventListener('click', function () { activeWho = 'other'; renderQuick(); });
-
-    $('alertCallBtn').addEventListener('click', dialOther);
 
     $('openSettingsBtn').addEventListener('click', openSettings);
     $('cancelSettingsBtn').addEventListener('click', function () { closeSettings(true); });
@@ -957,6 +1184,23 @@
     $('settingsBackdrop').addEventListener('click', function (ev) {
       if (ev.target === $('settingsBackdrop')) closeSettings(true);
     });
+
+    $('toggleMode7').addEventListener('change', syncMode7UI);
+
+    var demoOpts = document.querySelectorAll('[data-demo-opt]');
+    for (var d = 0; d < demoOpts.length; d++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          var v = btn.getAttribute('data-demo-opt') || '';
+          LP.demo = (v === 'wait' || v === 'warn' || v === 'done') ? v : '';
+          saveLP();
+          closeSettings(true);
+          render();
+          if (!LP.demo) toast('실제 화면으로 돌아왔어요');
+          else toast(({ wait: '흰색 대기', warn: '3시간 전 적색 경고', done: '초록 완료' }[LP.demo]) + ' 미리보기');
+        });
+      })(demoOpts[d]);
+    }
 
     var themeOpts = document.querySelectorAll('[data-theme-opt]');
     for (var i = 0; i < themeOpts.length; i++) {
@@ -1000,12 +1244,14 @@
 
   window.__handleBack = function () {
     if (settingsOpen) { closeSettings(true); return true; }
+    var m = $('photoMenu');
+    if (m && !m.hidden) { m.hidden = true; return true; }
     return false;
   };
 
   window.__reloadFromNative = function () {
+    if (LP.demo) { LP.demo = ''; saveLP(); }
     S = Backend.load();
-    applyTheme(S.theme);
     render();
     requestSync(80);
     toast('오늘 안부가 켜졌어요!');
@@ -1014,15 +1260,15 @@
   window.__onResumeFromNative = function () {
     if (!S) return;
     S = Backend.load();
-    applyTheme(S.theme);
     render();
     requestSync(80);
   };
 
   /* ============ 시작 ============ */
   function init() {
+    loadLP();
+    applyQueryDemo();
     S = Backend.load();
-    applyTheme(S.theme);
     bindEvents();
     render();
     refreshGuide();
@@ -1034,7 +1280,10 @@
     }
     if (isPaired()) syncNow();
     setInterval(function () {
-      if (!document.hidden && isPaired() && !sync.busy) syncNow();
+      if (document.hidden) return;
+      if (isPaired() && !sync.busy) syncNow();
+      if (S && todayKey() !== S.date) S = Backend.load();
+      if (!settingsOpen) render();
     }, 15000);
     document.addEventListener('visibilitychange', function () {
       if (!document.hidden) {

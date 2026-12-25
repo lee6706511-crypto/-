@@ -12,6 +12,7 @@ Flask + PostgreSQL(Render 등) / SQLite(로컬) + CORS
     DATABASE_URL PostgreSQL 접속 주소 (postgres:// 또는 postgresql://).
                  설정되어 있으면 PostgreSQL 을 쓰고, 없으면 SQLite 를 쓴다.
 """
+import mimetypes
 import os
 import re
 import random
@@ -21,6 +22,9 @@ import time
 from datetime import date, datetime, timedelta, timezone
 
 from flask import Flask, g, jsonify, request, send_from_directory
+
+# v1.1.0 하트 버튼 이미지(.webp)가 image/webp 로 서빙되게 (일부 리눅스 mimetypes 에 없음)
+mimetypes.add_type("image/webp", ".webp")
 
 KST = timezone(timedelta(hours=9))
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
@@ -341,7 +345,7 @@ def health():
         {
             "ok": True,
             "service": "today-hi",
-            "version": "1.0.0",
+            "version": "1.1.0",
             "time": datetime.now(KST).isoformat(timespec="seconds"),
             "pairs": pairs,
             "db": DB_KIND,
@@ -619,6 +623,12 @@ def web_styles_css():
 @app.get("/icons/<path:filename>")
 def web_icons(filename):
     return send_from_directory(ICONS_DIR, filename, max_age=86400)
+
+
+@app.get("/assets/<path:filename>")
+def web_assets(filename):
+    """v1.1.0 하트 버튼 이미지(실버 링 하트 · 사진용 링) 정적 파일"""
+    return send_from_directory(os.path.join(WEB_DIR, "assets"), filename, max_age=86400)
 
 
 @app.get("/favicon.ico")

@@ -31,6 +31,8 @@ public final class AppState {
     };
 
     private static final String PREFS = "todayhi";
+    /** Render에 배포한 실시간 짝 연결 서버 기본 주소 (설정에서 변경 가능) */
+    public static final String DEFAULT_SERVER_URL = "https://today-hi-server.onrender.com";
     private static final DateTimeFormatter HM = DateTimeFormatter.ofPattern("HH:mm");
 
     private AppState() {}
@@ -168,7 +170,7 @@ public final class AppState {
     /* ---------- 설정 ---------- */
 
     public static String getServerUrl(Context c) {
-        return prefs(c).getString("server_url", "");
+        return prefs(c).getString("server_url", DEFAULT_SERVER_URL);
     }
 
     public static String getPairCode(Context c) {
@@ -202,7 +204,8 @@ public final class AppState {
         e.putBoolean("dynamic_icon", dynamicIcon);
         e.putBoolean("reminder", reminder);
         e.apply();
-        IconSwitcher.applyForToday(c);
+        // 아이콘은 앱이 화면에서 내려갈 때(MainActivity.onStop) 실제로 바꾼다
+        IconSwitcher.recordPendingForToday(c);
         ReminderScheduler.schedule(c);
     }
 

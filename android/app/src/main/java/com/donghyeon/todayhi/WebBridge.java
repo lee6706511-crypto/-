@@ -86,7 +86,8 @@ public class WebBridge {
 
     @JavascriptInterface
     public void applyIcon() {
-        IconSwitcher.applyForToday(activity);
+        // 실제 전환은 MainActivity.onStop() 에서 처리한다
+        IconSwitcher.recordPendingForToday(activity);
     }
 
     @JavascriptInterface
@@ -159,7 +160,14 @@ public class WebBridge {
         JSONObject o = new JSONObject();
         try {
             o.put("platform", "android");
-            o.put("versionName", "1.0.0");
+            String versionName = "1.1.0";
+            try {
+                android.content.pm.PackageInfo pi = activity.getPackageManager()
+                        .getPackageInfo(activity.getPackageName(), 0);
+                if (pi.versionName != null) versionName = pi.versionName;
+            } catch (Exception ignored) {
+            }
+            o.put("versionName", versionName);
             o.put("sdk", Build.VERSION.SDK_INT);
             o.put("notificationsGranted", activity.notificationsGranted());
         } catch (JSONException ignored) {
@@ -169,7 +177,9 @@ public class WebBridge {
 
     private void afterChange() {
         TodayHiWidgetProvider.refresh(activity);
-        IconSwitcher.applyForToday(activity);
+        // 앱을 쓰는 도중 아이콘을 바꾸면 앱이 강제 종료되므로, 목표만 기록해 두고
+        // MainActivity.onStop() 에서 실제로 전환한다.
+        IconSwitcher.recordPendingForToday(activity);
         ReminderScheduler.schedule(activity);
     }
 }

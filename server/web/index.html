@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ko" data-theme="dark" class="is-web">
+<html lang="ko" data-theme="dark" data-state="wait" class="is-web">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -23,24 +23,14 @@
 
   <header class="topbar">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
-          <path d="M12 3a6 6 0 0 0-6 6c0 2.2 1.2 4.1 3 5.1V17a1 1 0 0 0 1 1h4a1 1 0 0 0 1-1v-2.9c1.8-1 3-2.9 3-5.1a6 6 0 0 0-6-6z"/>
-          <path d="M9.5 21h5"/>
-          <path d="M12 9.4c-.5-.8-1.9-1.2-2.6-.2-.8 1.1 0 2.5 2.6 4.2 2.6-1.7 3.4-3.1 2.6-4.2-.7-1-2.1-.6-2.6.2z" fill="currentColor" stroke="none"/>
-        </svg>
-      </span>
       <div>
         <h1>오늘도 안녕</h1>
         <div class="today-line" id="todayLine">—</div>
       </div>
     </div>
-    <button type="button" class="icon-btn" id="openSettingsBtn" aria-label="설정 열기">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <circle cx="12" cy="12" r="3"/>
-        <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3h.1a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9v.1a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>
-      </svg>
-      <span>설정</span>
+    <button type="button" class="option-btn" id="openSettingsBtn" aria-label="색·사진 설정 열기">
+      <span class="option-dot" aria-hidden="true"></span>
+      <span>색·사진</span>
     </button>
   </header>
 
@@ -52,59 +42,51 @@
     </button>
   </div>
 
-  <section class="bond-bar" id="bondBar" aria-live="polite">
-    <div class="bond-left">
-      <span class="bond-dot" id="bondDot"></span>
-      <div class="bond-copy">
-        <div class="bond-text" id="bondText">오늘의 첫 안부를 눌러 주세요</div>
-        <div class="bond-sub" id="bondSub">한 번 누르면 두 사람 화면이 같은 색으로 물들어요</div>
-      </div>
+  <section class="partner-card" id="partnerCard" aria-label="상대방 오늘 안부">
+    <span class="partner-thumb" id="partnerThumb">
+      <img id="partnerThumbImg" alt="" src="/assets/hero-wait.webp">
+    </span>
+    <div class="partner-info">
+      <div class="partner-label">상대방 · <b id="partnerName">어머니</b> (작게)</div>
+      <div class="partner-status" id="partnerStatus">흰색 · 대기 중</div>
     </div>
-    <span class="color-chip-label" id="todayColorChip">오늘 색</span>
+    <button type="button" class="partner-call" id="callOtherBtn" aria-label="상대방에게 전화 걸기">전화</button>
   </section>
 
-  <main class="lamps" aria-label="오늘의 안부 무드등">
-    <button type="button" class="lamp" id="lampMe" aria-label="내 오늘 안부 누르기">
-      <span class="lamp-top">
-        <span class="lamp-who">
-          <span class="lamp-role">내 등</span>
-          <span class="lamp-name" id="nameMe">동현</span>
-        </span>
-        <span class="lamp-pill" id="pillMe">대기 중</span>
-      </span>
-      <span class="lamp-center">
-        <span class="lamp-orb" id="orbMe" aria-hidden="true"><span class="lamp-orb-icon" id="iconMe"></span></span>
-        <span class="lamp-msg">
-          <span class="lamp-status" id="statusMe">아직 안 눌렀어요</span>
-          <span class="lamp-time" id="timeMe">오늘 1번 톡 눌러 주세요</span>
-        </span>
-      </span>
-      <span class="lamp-bottom">
-        <span class="lamp-note" id="noteMe">한마디를 골라 남길 수 있어요</span>
-        <span class="lamp-hint" id="hintMe">안부 누르기</span>
-      </span>
+  <main class="hero" id="hero" aria-label="내 오늘 안부">
+    <div class="hero-label">내 버튼 · <b id="heroName">동현</b> (크게)</div>
+    <div class="hero-chip" id="heroChip" role="status" aria-live="polite">오늘 아직 안 눌렀어요</div>
+
+    <button type="button" class="hero-btn state-wait" id="heroBtn" aria-label="내 오늘 안부 누르기">
+      <img class="hero-art" id="heroArt" alt="" src="/assets/hero-wait.webp">
+      <img class="hero-photo" id="heroPhoto" alt="내 하트 버튼 사진" hidden>
+      <img class="hero-ring" id="heroRing" alt="" src="/assets/hero-ring.webp" hidden>
+      <span class="hero-badge" id="heroBadge" hidden>OK</span>
+      <span class="orb-wave" id="heroWave" aria-hidden="true"></span>
     </button>
 
-    <button type="button" class="lamp" id="lampOther" aria-label="상대방 오늘 안부 누르기">
-      <span class="lamp-top">
-        <span class="lamp-who">
-          <span class="lamp-role" id="roleOther">함께하는 분</span>
-          <span class="lamp-name" id="nameOther">어머니</span>
-        </span>
-        <span class="lamp-pill" id="pillOther">대기 중</span>
-      </span>
-      <span class="lamp-center">
-        <span class="lamp-orb" id="orbOther" aria-hidden="true"><span class="lamp-orb-icon" id="iconOther"></span></span>
-        <span class="lamp-msg">
-          <span class="lamp-status" id="statusOther">아직 안 눌렀어요</span>
-          <span class="lamp-time" id="timeOther">오늘 아직 확인 전이에요</span>
-        </span>
-      </span>
-      <span class="lamp-bottom">
-        <span class="lamp-note" id="noteOther">오늘 한 번 톡 눌러 주세요</span>
-        <span class="lamp-hint" id="hintOther">안부 누르기</span>
-      </span>
+    <div class="photo-wrap">
+      <button type="button" class="photo-pill" id="photoBtn" aria-haspopup="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.2-1.7h5.2L15.8 6h1.7A2.5 2.5 0 0 1 20 8.5v8A2.5 2.5 0 0 1 17.5 19h-11A2.5 2.5 0 0 1 4 16.5z"/>
+          <circle cx="12" cy="12.5" r="3.2"/>
+        </svg>
+        <span id="photoBtnLabel">사진 적용</span>
+      </button>
+      <div class="photo-menu" id="photoMenu" hidden>
+        <button type="button" id="photoChangeBtn">사진 바꾸기</button>
+        <button type="button" id="photoClearBtn">사진 빼기</button>
+      </div>
+      <input type="file" id="photoInput" accept="image/*" hidden>
+    </div>
+
+    <button type="button" class="cta-btn state-wait" id="ctaBtn">
+      <span id="ctaText">하트 눌러 안부 켜기</span>
     </button>
+
+    <div class="hero-foot" id="heroFoot">—</div>
+    <button type="button" class="demo-flag" id="demoFlag" hidden>시연 미리보기 중 · 눌러서 실제 기록으로 보기</button>
+    <div class="hero-note" id="heroNote" hidden></div>
   </main>
 
   <section class="card quick-box">
@@ -116,14 +98,6 @@
       </div>
     </div>
     <div class="quick-row" id="quickRow"></div>
-  </section>
-
-  <section class="card palette-box">
-    <div class="section-head">
-      <h2 class="section-title">오늘 함께 바뀔 색 고르기</h2>
-      <span class="palette-desc" id="paletteDesc"></span>
-    </div>
-    <div class="palette-row" id="paletteRow" role="group" aria-label="오늘의 안부 색 7가지"></div>
   </section>
 
   <section class="card history-box">
@@ -141,46 +115,6 @@
     </div>
   </section>
 
-  <section class="card pair-box" id="pairBox">
-    <div class="section-head">
-      <h2 class="section-title">둘이서 함께 쓰기</h2>
-      <span class="pair-state" id="pairState">로컬 체험 모드</span>
-    </div>
-
-    <div id="pairUnpaired">
-      <p class="pair-help">
-        한 분이 <strong>초대 코드</strong>를 만들어 보내고, 다른 분이 그 코드를 넣으면
-        두 분의 화면이 <strong>같은 안부 색</strong>으로 이어져요.
-        오늘도 안녕 서버에 자동으로 연결되어 있어 바로 시작할 수 있어요.
-      </p>
-    </div>
-
-    <div id="pairPaired" hidden>
-      <div class="code-box">
-        <div>
-          <div class="code-label">우리 둘의 초대 코드</div>
-          <div class="code-value" id="pairCodeValue">------</div>
-        </div>
-        <div class="pair-actions">
-          <button type="button" class="btn btn-sub" id="copyCodeBtn">복사</button>
-          <button type="button" class="btn btn-sub" id="shareCodeBtn">보내기</button>
-        </div>
-      </div>
-    </div>
-
-    <div class="pair-row" id="joinRow">
-      <input type="text" id="joinCodeInput" maxlength="6" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="초대 코드 6자리" aria-label="초대 코드 6자리">
-      <button type="button" class="btn btn-pri" id="joinCodeBtn">연결하기</button>
-    </div>
-    <div class="pair-row" id="createRow">
-      <button type="button" class="btn btn-accent" id="createCodeBtn">내가 초대 코드 만들기</button>
-    </div>
-    <div class="pair-row" id="leaveRow" hidden>
-      <button type="button" class="btn btn-ghost" id="leavePairBtn">연결 해제</button>
-    </div>
-    <div class="pair-help" id="pairSyncLine"></div>
-  </section>
-
   <section class="card ios-guide web-only" id="iosGuide" aria-labelledby="iosGuideTitle">
     <div class="section-head">
       <h2 class="section-title" id="iosGuideTitle">아이폰에서 앱처럼 쓰기</h2>
@@ -194,7 +128,7 @@
     </ol>
     <p class="pair-help ios-guide-help" id="iosGuideHelp">
       홈 화면의 <b>오늘도 안녕</b> 아이콘으로 열면 주소창 없이 앱처럼 커지고,
-      오늘의 안부 색이 그대로 이어져요. (안드로이드 크롬은 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b>)
+      오늘의 안부가 그대로 이어져요. (안드로이드 크롬은 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b>)
     </p>
   </section>
 
@@ -204,77 +138,184 @@
   </p>
 </div>
 
-<!-- 설정 시트 -->
+<!-- 색·사진 시트 -->
 <div class="backdrop" id="settingsBackdrop" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
   <div class="sheet" id="settingsSheet">
     <div class="sheet-grip" aria-hidden="true"></div>
-    <h2 id="settingsTitle">설정</h2>
+    <h2 id="settingsTitle">색 · 사진</h2>
     <div class="sheet-scroll">
 
-      <div class="field">
-        <label for="inputNameMe">내 이름</label>
-        <input id="inputNameMe" type="text" maxlength="16" placeholder="예: 동현">
-      </div>
-      <div class="field">
-        <label for="inputNameOther">상대방 이름</label>
-        <input id="inputNameOther" type="text" maxlength="16" placeholder="예: 어머니">
-      </div>
-      <div class="field">
-        <label for="inputPhoneOther">상대방 전화번호 (선택 · 안부 전화 버튼에 쓰여요)</label>
-        <input id="inputPhoneOther" type="tel" maxlength="20" placeholder="예: 010-1234-5678">
-      </div>
-
-      <div class="field">
-        <span class="field-label" id="themeLabel">화면 테마</span>
-        <div class="segmented" role="group" aria-labelledby="themeLabel">
-          <button type="button" class="seg-opt" data-theme-opt="auto">자동</button>
-          <button type="button" class="seg-opt" data-theme-opt="dark">딥네이비</button>
-          <button type="button" class="seg-opt" data-theme-opt="cream">웜크림</button>
+      <div class="sheet-section">
+        <div class="sheet-section-title">하트 버튼 사진</div>
+        <div class="pair-row">
+          <button type="button" class="btn btn-accent" id="sheetPhotoApplyBtn">사진 적용</button>
+          <button type="button" class="btn btn-ghost" id="sheetPhotoClearBtn">사진 해제</button>
+        </div>
+        <span class="field-hint">갤러리 사진을 골라 하트 버튼 안에 넣어요. 사진은 이 폰에만 저장되고 서버로 보내지 않아요. 사진을 넣어도 바깥 링 색(흰색 대기 → 3시간 전 적색 → 초록 완료)은 그대로 바뀌어요.</span>
+        <div class="photo-preview-row" id="photoPreviewRow" hidden>
+          <img id="photoPreviewImg" alt="적용한 사진 미리보기">
+          <span>지금 사진이 적용되어 있어요.</span>
         </div>
       </div>
 
-      <div class="toggle-row native-only">
-        <div class="toggle-copy">
-          <span class="toggle-title">앱 아이콘 색도 함께 바꾸기</span>
-          <span class="toggle-sub">오늘의 안부 색으로 홈 화면 앱 아이콘이 바뀌어요.</span>
+      <div class="sheet-section">
+        <div class="sheet-section-title">기분 색 7가지</div>
+        <div class="toggle-row">
+          <div class="toggle-copy">
+            <span class="toggle-title">기분 색 7가지로 바꾸기</span>
+            <span class="toggle-sub">끄면 신호등 모드예요. 흰색 대기 → 마감 3시간 전 적색 경고 → 누르면 초록 완료.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleMode7" aria-label="기분 색 7가지로 바꾸기">
+            <span class="slider"></span>
+          </label>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="toggleDynamicIcon" aria-label="앱 아이콘 색도 함께 바꾸기">
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="notice-box native-only">
-        ℹ️ 안드로이드 런처 특성상 아이콘이 바뀌는 순간 <strong>앱이 잠깐 닫히거나 아이콘이 깜빡일 수 있어요.</strong>
-        잠시 후 홈 화면에 오늘 안부 색 아이콘이 자리 잡습니다.
-      </div>
-
-      <div class="toggle-row native-only">
-        <div class="toggle-copy">
-          <span class="toggle-title">24시간 미확인 알림 받기</span>
-          <span class="toggle-sub">상대방이 24시간 넘게 확인하지 않으면 알림으로 알려 드려요.</span>
+        <div class="palette-wrap" id="paletteSection" hidden>
+          <div class="palette-row" id="paletteRow" role="group" aria-label="오늘의 안부 색 7가지"></div>
+          <div class="palette-desc" id="paletteDesc"></div>
         </div>
-        <label class="switch">
-          <input type="checkbox" id="toggleReminder" aria-label="24시간 미확인 알림 받기">
-          <span class="slider"></span>
-        </label>
-      </div>
-      <div class="field native-only" id="notifPermField" hidden>
-        <button type="button" class="btn btn-sub" id="notifPermBtn">알림 권한 허용하기</button>
       </div>
 
-      <div class="notice-box web-only">
-        📱 <strong>안드로이드 앱 전용 기능</strong> — 앱 아이콘 색 바꾸기, 24시간 미확인 알림, 홈 화면 위젯은 안드로이드 앱(APK)에서만 동작해요.
-        아이폰에서는 <strong>사파리 공유 ↑ → 홈 화면에 추가</strong>로 앱처럼 쓸 수 있어요.
+      <div class="sheet-section">
+        <div class="sheet-section-title">마감 시간</div>
+        <div class="field">
+          <label for="inputDeadline">매일 안부 마감 시각</label>
+          <select id="inputDeadline">
+            <option value="24:00">자정 (24:00)</option>
+            <option value="23:00">밤 11시</option>
+            <option value="22:00">밤 10시</option>
+            <option value="21:00">밤 9시</option>
+            <option value="20:00">저녁 8시</option>
+            <option value="24h">마지막 확인 + 24시간</option>
+          </select>
+          <span class="field-hint">마감 3시간 전부터 하트 링이 적색으로 바뀌어요. 기본은 자정(24:00)이에요.</span>
+        </div>
       </div>
 
-      <div class="field native-only">
-        <label for="inputServerUrl">서버 주소 (선택)</label>
-        <input id="inputServerUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="예: https://todayhi-server.onrender.com">
-        <span class="field-hint">비워 두면 이 폰 안에서만 쓰는 체험 모드로 동작해요. 서버를 연결하면 두 사람의 폰이 실시간으로 이어져요.</span>
+      <div class="sheet-section">
+        <div class="sheet-section-title">시연용 화면 미리보기</div>
+        <div class="segmented" role="group" aria-label="시연용 화면 미리보기">
+          <button type="button" class="seg-opt" data-demo-opt="">실제 시각</button>
+          <button type="button" class="seg-opt" data-demo-opt="wait">흰색</button>
+          <button type="button" class="seg-opt" data-demo-opt="warn">적색 경고</button>
+          <button type="button" class="seg-opt" data-demo-opt="done">초록</button>
+        </div>
+        <span class="field-hint">실제 시각·기록 대신 화면 상태를 미리 볼 때만 쓰는 기능이에요. 고르면 시트가 닫히고 화면에 바로 보여요.</span>
       </div>
-      <div class="field web-only">
-        <span class="field-label">서버 연결</span>
-        <span class="field-hint" id="webServerHint">이 페이지가 열린 서버에 자동으로 연결돼요.</span>
+
+      <div class="sheet-section">
+        <div class="sheet-section-title">이름 · 연락처</div>
+        <div class="field">
+          <label for="inputNameMe">내 이름</label>
+          <input id="inputNameMe" type="text" maxlength="16" placeholder="예: 동현">
+        </div>
+        <div class="field">
+          <label for="inputNameOther">상대방 이름</label>
+          <input id="inputNameOther" type="text" maxlength="16" placeholder="예: 어머니">
+        </div>
+        <div class="field">
+          <label for="inputPhoneOther">상대방 전화번호 (선택 · 안부 전화 버튼에 쓰여요)</label>
+          <input id="inputPhoneOther" type="tel" maxlength="20" placeholder="예: 010-1234-5678">
+        </div>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-section-title">화면 · 알림</div>
+        <div class="field">
+          <span class="field-label" id="themeLabel">화면 테마</span>
+          <div class="segmented" role="group" aria-labelledby="themeLabel">
+            <button type="button" class="seg-opt" data-theme-opt="auto">자동</button>
+            <button type="button" class="seg-opt" data-theme-opt="dark">딥네이비</button>
+            <button type="button" class="seg-opt" data-theme-opt="cream">웜크림</button>
+          </div>
+        </div>
+
+        <div class="toggle-row native-only">
+          <div class="toggle-copy">
+            <span class="toggle-title">앱 아이콘 색도 함께 바꾸기</span>
+            <span class="toggle-sub">오늘의 안부 색으로 홈 화면 앱 아이콘이 바뀌어요.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleDynamicIcon" aria-label="앱 아이콘 색도 함께 바꾸기">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="notice-box native-only">
+          ℹ️ 안드로이드 런처 특성상 아이콘이 바뀌는 순간 <strong>앱이 잠깐 닫히거나 아이콘이 깜빡일 수 있어요.</strong>
+          잠시 후 홈 화면에 오늘 안부 색 아이콘이 자리 잡습니다.
+        </div>
+
+        <div class="toggle-row native-only">
+          <div class="toggle-copy">
+            <span class="toggle-title">24시간 미확인 알림 받기</span>
+            <span class="toggle-sub">상대방이 24시간 넘게 확인하지 않으면 알림으로 알려 드려요.</span>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleReminder" aria-label="24시간 미확인 알림 받기">
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="field native-only" id="notifPermField" hidden>
+          <button type="button" class="btn btn-sub" id="notifPermBtn">알림 권한 허용하기</button>
+        </div>
+
+        <div class="notice-box web-only">
+          📱 <strong>안드로이드 앱 전용 기능</strong> — 앱 아이콘 색 바꾸기, 24시간 미확인 알림, 홈 화면 위젯은 안드로이드 앱(APK)에서만 동작해요.
+          아이폰에서는 <strong>사파리 공유 ↑ → 홈 화면에 추가</strong>로 앱처럼 쓸 수 있어요.
+        </div>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-section-title">둘이서 함께 쓰기</div>
+        <div class="pair-head">
+          <span class="pair-state" id="pairState">로컬 체험 모드</span>
+        </div>
+
+        <div id="pairUnpaired">
+          <p class="pair-help">
+            한 분이 <strong>초대 코드</strong>를 만들어 보내고, 다른 분이 그 코드를 넣으면
+            두 분의 화면이 <strong>같은 안부</strong>로 이어져요.
+            오늘도 안녕 서버에 자동으로 연결되어 있어 바로 시작할 수 있어요.
+          </p>
+        </div>
+
+        <div id="pairPaired" hidden>
+          <div class="code-box">
+            <div>
+              <div class="code-label">우리 둘의 초대 코드</div>
+              <div class="code-value" id="pairCodeValue">------</div>
+            </div>
+            <div class="pair-actions">
+              <button type="button" class="btn btn-sub" id="copyCodeBtn">복사</button>
+              <button type="button" class="btn btn-sub" id="shareCodeBtn">보내기</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="pair-row" id="joinRow">
+          <input type="text" id="joinCodeInput" maxlength="6" inputmode="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="초대 코드 6자리" aria-label="초대 코드 6자리">
+          <button type="button" class="btn btn-pri" id="joinCodeBtn">연결하기</button>
+        </div>
+        <div class="pair-row" id="createRow">
+          <button type="button" class="btn btn-accent" id="createCodeBtn">내가 초대 코드 만들기</button>
+        </div>
+        <div class="pair-row" id="leaveRow" hidden>
+          <button type="button" class="btn btn-ghost" id="leavePairBtn">연결 해제</button>
+        </div>
+        <div class="pair-help" id="pairSyncLine"></div>
+      </div>
+
+      <div class="sheet-section">
+        <div class="sheet-section-title">서버</div>
+        <div class="field native-only">
+          <label for="inputServerUrl">서버 주소 (선택)</label>
+          <input id="inputServerUrl" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="예: https://today-hi-server.onrender.com">
+          <span class="field-hint">비워 두면 이 폰 안에서만 쓰는 체험 모드로 동작해요. 서버를 연결하면 두 사람의 폰이 실시간으로 이어져요.</span>
+        </div>
+        <div class="field web-only">
+          <span class="field-label">서버 연결</span>
+          <span class="field-hint" id="webServerHint">이 페이지가 열린 서버에 자동으로 연결돼요.</span>
+        </div>
       </div>
     </div>
 

@@ -5,6 +5,7 @@ import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.graphics.Color;
 import android.graphics.Insets;
 import android.os.Build;
@@ -13,6 +14,7 @@ import android.view.ViewGroup;
 import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -27,6 +29,9 @@ import android.widget.FrameLayout;
 public class MainActivity extends Activity {
     public static final String EXTRA_WIDGET_CHECKIN = "widget_checkin";
     private static final int REQ_NOTIFICATIONS = 41;
+    private static final int REQ_FILE_CHOOSER = 42;
+
+    private ValueCallback<Uri[]> fileChooserCallback;
 
     private WebView webView;
     private ViewGroup root;
@@ -42,6 +47,7 @@ public class MainActivity extends Activity {
         if (savedInstanceState == null && getIntent() != null
                 && getIntent().getBooleanExtra(EXTRA_WIDGET_CHECKIN, false)) {
             AppState.checkIn(this, "me");
+            IconSwitcher.recordPendingForToday(this);
             TodayHiWidgetProvider.refresh(this);
             getIntent().removeExtra(EXTRA_WIDGET_CHECKIN);
         }
@@ -67,7 +73,34 @@ public class MainActivity extends Activity {
         s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         s.setTextZoom(100);
 
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            // v1.1.0: <input type="file" accept="image/*"> (사진 적용) 파일 선택기.
+            // 기본 WebChromeClient 는 파일 선택을 처리하지 않으므로 직접 열어 결과를 돌려준다.
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> callback, FileChooserParams params) {
+                if (fileChooserCallback != null) {
+                    try { fileChooserCallback.onReceiveValue(null); } catch (Exception ignored) {}
+                }
+                fileChooserCallback = callback;
+                Intent intent = null;
+                try {
+                    if (params != null) intent = params.createIntent();
+                } catch (Exception ignored) {}
+                if (intent == null) {
+                    intent = new Intent(Intent.ACTION_GET_CONTENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("image/*");
+                }
+                try {
+                    startActivityForResult(Intent.createChooser(intent, "사진 선택"), REQ_FILE_CHOOSER);
+                    return true;
+                } catch (Exception e) {
+                    fileChooserCallback = null;
+                    try { callback.onReceiveValue(null); } catch (Exception ignored) {}
+                    return false;
+                }
+            }
+        });
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
@@ -105,6 +138,7 @@ public class MainActivity extends Activity {
         setIntent(intent);
         if (intent != null && intent.getBooleanExtra(EXTRA_WIDGET_CHECKIN, false)) {
             AppState.checkIn(this, "me");
+            IconSwitcher.recordPendingForToday(this);
             TodayHiWidgetProvider.refresh(this);
             intent.removeExtra(EXTRA_WIDGET_CHECKIN);
             if (webView != null) {
@@ -130,6 +164,45 @@ public class MainActivity extends Activity {
     protected void onPause() {
         super.onPause();
         if (webView != null) webView.onPause();
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_FILE_CHOOSER) {
+            ValueCallback<Uri[]> cb = fileChooserCallback;
+            fileChooserCallback = null;
+            if (cb == null) return;
+            Uri[] results = null;
+            if (resultCode == Activity.RESULT_OK && data != null) {
+                try {
+                    results = WebChromeClient.FileChooserParams.parseResult(resultCode, data);
+                } catch (Exception ignored) {}
+                if (results == null && data.getData() != null) {
+                    results = new Uri[]{ data.getData() };
+                }
+            }
+            cb.onReceiveValue(results);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (fileChooserCallback != null) {
+            try { fileChooserCallback.onReceiveValue(null); } catch (Exception ignored) {}
+            fileChooserCallback = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        // 앱이 화면에서 내려가는 이 시점에만 실제 런처 아이콘을 바꾼다.
+        // (앱을 쓰는 도중에 바꾸면 안드로이드가 프로세스를 강제 종료해 앱이 튕긴다)
+        if (!isChangingConfigurations()) {
+            IconSwitcher.applyPending(this);
+        }
     }
 
     @Override
