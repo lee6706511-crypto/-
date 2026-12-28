@@ -359,23 +359,6 @@ def health():
     )
 
 
-# [임시] Supabase 이전용 1회성 데이터 내보내기 — 이전 완료 직후 이 블록을 삭제한다.
-@app.get("/api/_migrate/export")
-def _migrate_export():
-    token = request.headers.get("X-Export-Token", "")
-    if USE_POSTGRES and token and token == DATABASE_URL:
-        db = get_db()
-        return jsonify(
-            {
-                "ok": True,
-                "pairs": [dict(r) for r in db.execute("SELECT * FROM pairs ORDER BY created_at").fetchall()],
-                "checkins": [dict(r) for r in db.execute("SELECT * FROM checkins").fetchall()],
-                "notes": [dict(r) for r in db.execute("SELECT * FROM notes").fetchall()],
-            }
-        )
-    return jsonify({"ok": False, "error": "Not found"}), 404
-
-
 @app.post("/api/pair/create")
 def pair_create():
     data = body_json()
