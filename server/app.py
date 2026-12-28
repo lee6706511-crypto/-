@@ -151,7 +151,13 @@ def ensure_db():
 
 
 def _connect_postgres():
-    return psycopg.connect(DATABASE_URL, row_factory=dict_row, connect_timeout=10)
+    # Supabase Session Pooler(pgbouncer) 경유 시 서버 측 준비된 문(prepared statement) 캐시를 끈다
+    return psycopg.connect(
+        DATABASE_URL,
+        row_factory=dict_row,
+        connect_timeout=10,
+        prepare_threshold=None,
+    )
 
 
 # ----------------------------------------------------------------------------
@@ -351,6 +357,23 @@ def health():
             "db": DB_KIND,
         }
     )
+
+
+# [임시] Supabase 이전용 1회성 데이터 내보내기 — 이전 완료 직후 이 블록을 삭제한다.
+@app.get("/api/_migrate/export")
+def _migrate_export():
+    token = request.headers.get("X-Export-Token", "")
+    if USE_POSTGRES and token and token == DATABASE_URL:
+        db = get_db()
+        return jsonify(
+            {
+                "ok": True,
+                "pairs": [dict(r) for r in db.execute("SELECT * FROM pairs ORDER BY created_at").fetchall()],
+                "checkins": [dict(r) for r in db.execute("SELECT * FROM checkins").fetchall()],
+                "notes": [dict(r) for r in db.execute("SELECT * FROM notes").fetchall()],
+            }
+        )
+    return jsonify({"ok": False, "error": "Not found"}), 404
 
 
 @app.post("/api/pair/create")
